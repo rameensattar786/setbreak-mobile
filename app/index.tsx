@@ -1,0 +1,154 @@
+import React,{useCallback,useEffect,useRef,useState} from 'react'
+import {AccessibilityInfo,AppState,Keyboard,KeyboardAvoidingView,Platform,Pressable,ScrollView,View,useWindowDimensions} from 'react-native'
+import {SafeAreaView} from 'react-native-safe-area-context'
+import {Settings2,ChevronLeft,ChevronRight,Check,Plus,Minus,Undo2,Star,CalendarDays,ChartNoAxesCombined,Layers,ArrowUp,ArrowDown,Trash2,Flag,Timer,Shuffle} from 'lucide-react-native'
+import Svg,{Circle,Polyline} from 'react-native-svg'
+import {B,Field,T,Tag,Hint,Row,Plate,Rise,c,motion,styles as st} from '../src/ui'
+import {type Session,type Lift,library,days,time,previous,valid,convert,delta,finish,next,start,complete,undo,allowance,count,reconcile,extend,newRow,running} from '../src/workout'
+import {games,type Game,launch} from '../src/games'
+import {read,write} from '../src/storage'
+import {buzz,schedule,optIn} from '../src/feedback'
+import {Island} from '../src/Island'
+import {Playfield} from '../src/Playfield'
+import {relative} from '../src/golf'
+const tabs=['Today','Split','Progress'] as const
+type Page=typeof tabs[number]|'Settings'|'Day'|'Exercises'|'Workout'|'Review'|'Summary'|'History'|'Chart'|'Copy'
+const date=(n:number)=>new Date(n).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
+const muted={color:c.muted,size:20}
+function Step({title,value,min,max,on,clock=false}:{title:string;value:number;min:number;max:number;on:(v:number)=>void;clock?:boolean}){return <Row><T style={st.flex}>{title}</T><B label={'Decrease '+title} disabled={value<=min} icon={<Minus {...muted}/>} on={()=>on(value-1)}/><T z={18}>{clock?time(value):value}</T><B label={'Increase '+title} disabled={value>=max} icon={<Plus {...muted}/>} on={()=>on(value+1)}/></Row>}
+function Choice({items,value,on}:{items:string[];value:string;on:(x:string)=>void}){return <View style={st.wrap}>{items.map(i=><B key={i} title={i} selected={i===value} kind={i===value?'lime':'dim'} on={()=>on(i)}/>)}</View>}
+export default function App(){
+ const [s]=useState(read),[,render]=useState(0),[error,setError]=useState('')
+ const today=(new Date().getDay()+6)%7
+ const [day,pick]=useState(today),[page,setPage]=useState<Page>(s.active?'Workout':'Today'),[query,search]=useState(''),[open,expand]=useState(false),[index,focus]=useState(()=>s.active?Math.max(0,next(s.active)[0]):0),[detail,select]=useState(0),[metric,chart]=useState(''),[edit,correct]=useState(-1),[awake,wake]=useState(true),[reduced,reduce]=useState(false),[opaque,solid]=useState(false)
+ const scroll=useRef<ScrollView>(null),[clock,tick]=useState(Date.now)
+ const save=useCallback(()=>{try{write(s);render(v=>v+1)}catch{setError('Storage full or unavailable. Keep this screen open and free space.')}},[s])
+ const go=(to:Page)=>{Keyboard.dismiss();setPage(to);expand(false);correct(-1);scroll.current?.scrollTo({y:0,animated:false})}
+ const a=s.active,r=s.rest,cfg=s.settings,d=s.plan[day],h=s.history[detail]
+ const live=running(r,clock),left=live?Math.max(0,live.end-clock):undefined,offer=allowance(r,clock)
+ const inLog=page==='Workout',onRest=!!live&&live.mode!=='log'&&inLog
+ const {fontScale,width}=useWindowDimensions()
+ const reconcileNow=useCallback(()=>{
+ const now=Date.now(),res=reconcile(s,now)
+ if(res){
+ if(s.settings.haptics&&AppState.currentState!=='background'&&now-(s.rest?.end??0)<2000)buzz(res==='end')
+ if(res==='end'&&s.active){Keyboard.dismiss();setPage('Workout');focus(Math.max(0,next(s.active)[0]));correct(-1);expand(false);scroll.current?.scrollTo({y:0,animated:false})}
+ save()
+ }
+ tick(now)
+ },[s,save])
+ useEffect(()=>{
+ reconcileNow()
+ const sub=AppState.addEventListener('change',x=>{if(x==='active'){reconcileNow();wake(true)}else{wake(false);save()}})
+ void AccessibilityInfo.isReduceMotionEnabled().then(reduce)
+ const m=AccessibilityInfo.addEventListener('reduceMotionChanged',reduce)
+ if(Platform.OS==='ios')void AccessibilityInfo.isReduceTransparencyEnabled().then(solid)
+ const o=Platform.OS==='ios'?AccessibilityInfo.addEventListener('reduceTransparencyChanged',solid):undefined
+ return ()=>{sub.remove();m.remove();o?.remove()}
+ },[save,reconcileNow])
+ useEffect(()=>{if(!a||!awake)return;const id=setInterval(reconcileNow,r?160:1000);const alarm=r&&!r.expired?setTimeout(reconcileNow,Math.max(0,r.end-Date.now())):undefined;return ()=>{clearInterval(id);clearTimeout(alarm)}},[a,r,r?.end,r?.expired,awake,reconcileNow])
+ const reminder=cfg.alerts?live?.end:undefined
+ useEffect(()=>schedule(reminder),[reminder])
+ const [mi,ri]=a?next(a):[-1,-1],m=a?.moves[index],restMode=live?.mode
+ useEffect(()=>{if(onRest){Keyboard.dismiss();scroll.current?.scrollTo({y:0,animated:false})}},[onRest,restMode])
+ const showTabs=tabs.some(t=>page===t)
+ function modify(fn:()=>void){fn();save()}
+ function changeDay(i:number){pick(i);go('Day')}
+ function add(name:string){const id=name.trim().toLowerCase();if(!id||d.lifts.some(x=>x.id===id))return
+ if(![...library,...s.custom].some(x=>x.toLowerCase()===id))s.custom.push(name.trim())
+ d.training=true;d.lifts.push({id,name:name.trim(),sets:3,target:'8–10'});save();go('Day')}
+ function run(){if(!s.active)start(s,d,Date.now());if(!s.active)return;focus(Math.max(0,next(s.active)[0]));save();go('Workout')}
+ function endRest(){s.rest=undefined;save();focus(Math.max(mi,0));go('Workout')}
+ function play(g:Game){if(!r||!running(r,Date.now())||!cfg.games)return;launch(s,r,g);save();expand(false)}
+ function log(i:number){if(!a||!m)return
+ if(complete(s,index,i,Date.now())){
+ if(s.rest?.game)launch(s,s.rest,s.rest.game)
+ focus(next(a)[0]<0?index:next(a)[0]);go('Workout');save();reconcileNow()
+ }}
+ function editPlan(l:Lift,j:number){const swap=(k:number)=>modify(()=>{d.lifts.splice(j,1);d.lifts.splice(j+k,0,l)})
+ return <View key={l.id} style={st.card}><Row><T z={17} style={st.flex}>{l.name}</T><B label="Move up" disabled={!j} icon={<ArrowUp {...muted}/>} on={()=>swap(-1)}/><B label="Move down" disabled={j===d.lifts.length-1} icon={<ArrowDown {...muted}/>} on={()=>swap(1)}/><B label={'Remove '+l.name} icon={<Trash2 {...muted}/>} on={()=>modify(()=>d.lifts.splice(j,1))}/></Row>
+ <Step title="Sets" value={l.sets} min={1} max={30} on={n=>modify(()=>l.sets=n)}/>
+ <Row><T style={st.flex}>Target reps</T><Field accessibilityLabel="Target reps" style={{minWidth:120}} value={l.target} onChangeText={v=>modify(()=>l.target=v)} onBlur={()=>{if(!/^\d+([–-]\d+)?$/.test(l.target))modify(()=>l.target='8–10')}}/></Row>
+ <Step title="Rest" value={l.rest??cfg.duration} min={120} max={180} clock on={n=>modify(()=>l.rest=n)}/>{!!l.rest&&<B title="Use default rest" kind="plain" on={()=>modify(()=>delete l.rest)}/>}</View>}
+ function history(x:Session){return <><Tag>{date(x.start)}</Tag><T z={30}>{x.title}</T><View style={st.card}><T z={24}>{time(((x.end??clock)-x.start)/1000)}</T><Hint>{x.moves.filter(l=>l.rows.some(v=>v.done)).length} exercises   ·   {count(x)} completed sets</Hint>
+ {x.course&&<T>Tournament   {x.course.golf.card.length}/18   ·   {relative(x.course.golf)} vs par</T>}{x.course?.golf.card.map((v,i)=><Hint key={i}>Hole {i+1}   ·   {v} strokes</Hint>)}</View>
+ {x.moves.map(l=><View style={st.card} key={l.id}><T z={19}>{l.name}</T><Hint>{l.sets} sets planned   ·   {l.target} reps</Hint>{l.rows.map((e,i)=><T key={i}>Set {i+1}      {e.done?convert(e.weight,x.unit,cfg.unit)+(e.weight==='BW'?'':' '+cfg.unit)+' × '+e.reps:'—'}</T>)}</View>)}</>}
+ function renderRest(){if(!r||!live)return null
+ const g=r.game,remain=(left??0)/1000,mode=r.mode,origin=r.origin.split('-').map(Number),lastMove=a?.moves[origin[0]],entry=lastMove?.rows[origin[1]]
+ const diff=entry&&lastMove?delta(entry,previous(s,lastMove.id,origin[1]),cfg.unit):''
+ return <><Row style={st.between}><T z={26}>{mode==='game'?g:'Rest break'}</T><B kind="dim" title="End rest" on={endRest}/></Row>
+ {mode==='game'&&g&&awake&&s.games[g]?<Playfield key={g+r.end} s={s} save={save} blocked={open} g={g}/>:mode==='timer'?<View style={[st.card,{alignItems:'center',paddingVertical:48}]}><Tag>{r.extended?'EXTENDED REST':'NEXT UP'}</Tag><T z={18}>{a?.moves[mi]?.name} · Set {ri+1}</T><T z={64} color={remain<=5?c.orange:c.white}>{time(remain)}</T></View>:<>
+ <Tag>SET {origin[1]+1} SAVED    {diff}</Tag>
+ <Row><B flex title="Timer only" icon={<Timer {...muted}/>} on={()=>modify(()=>r.mode='timer')}/><B flex title="Shuffle" disabled={!cfg.favorites.length} icon={<Shuffle {...muted}/>} on={()=>play(cfg.favorites[Math.floor(Math.random()*cfg.favorites.length)])}/></Row>
+ {s.last&&<B title={'Resume '+s.last} kind="lime" on={()=>play(s.last!)}/>}
+ {games.map((x,i)=><Row key={x} style={{backgroundColor:c.card,padding:5,borderRadius:18}}><Pressable accessibilityRole="button" onPress={()=>play(x)} style={[st.row,st.flex,{minHeight:50,paddingLeft:10}]}>{i<2?<Flag size={18} color={c.lime}/>:<Tag>0{i+1}</Tag>}<View style={st.flex}><T z={17}>{x}</T>{x==='Tournament'?<Hint>18 holes · {a?.course?.golf.card.length??0} finished</Hint>:!!s.best[x]&&<Hint>Best {s.best[x]}</Hint>}</View></Pressable><B kind="plain" label={'Favorite '+x} icon={<Star size={20} color={c.lime} fill={cfg.favorites.includes(x)?c.lime:'transparent'}/>} on={()=>modify(()=>cfg.favorites=cfg.favorites.includes(x)?cfg.favorites.filter(f=>f!==x):[...cfg.favorites,x])}/></Row>)}</>}
+ <Row>{cfg.games&&mode!=='picker'&&<B title="Games" flex on={()=>modify(()=>r.mode='picker')}/>}<B title="Workout log" flex on={()=>modify(()=>r.mode='log')}/></Row></>}
+ function workout(){if(!a||!m)return null
+ if(onRest)return renderRest()
+ const compact=fontScale>1.23||width<355
+ const target=mi===index?ri:m.rows.findIndex(e=>!e.done)
+ const old=r?.origin.split('-').map(Number),prevMove=old&&a.moves[old[0]]
+ return <>
+ <Row><B label="Minimize workout" icon={<ChevronLeft {...muted}/>} on={()=>go('Today')}/><View style={st.flex}><Tag>{a.title.toUpperCase()}</Tag><Hint>{time((clock-a.start)/1000)}   ·   {count(a)} sets</Hint></View><B title="Finish" on={()=>go('Review')}/></Row>
+ {live&&<B title="Back to rest" on={()=>modify(()=>live.mode=live.game?'game':cfg.games?'picker':'timer')}/>}
+ {r?.expired&&mi>=0&&<View style={st.card}><T accessibilityLiveRegion="polite" z={21}>Ready for set {ri+1}</T><Hint>{a.moves[mi].name}</Hint>
+ {old&&prevMove&&<Tag>{delta(prevMove.rows[old[1]],previous(s,prevMove.id,old[1]),a.unit)}</Tag>}
+ <Row><B flex title={'Start set '+(ri+1)} kind="lime" on={endRest}/>{offer>0&&<B flex title={'+30s · '+Math.ceil(offer/1000)+'s left'} on={()=>{if(extend(s,r.id,Date.now())){save();reconcileNow()}}}/>}</Row></View>}
+ <T z={30}>{m.name}</T>
+ <Hint>{index+1} of {a.moves.length}   /   {m.target} reps   /   {time(m.rest??cfg.duration)} rest</Hint>
+ {!compact&&<Row style={{gap:6,paddingHorizontal:7}}>{['SET','PREVIOUS',a.unit.toUpperCase(),'REPS','DONE'].map((v,i)=><T key={v} z={11} color={c.muted} style={[st.center,i===0?{width:25}:i===4?{width:44}:{flex:i===1?1.25:1}]}>{v}</T>)}</Row>}
+ {m.rows.map((e,i)=>{const last=previous(s,m.id,i),editing=!e.done||edit===i
+ const field=(k:'weight'|'reps')=><Field style={{width:0,minWidth:0,flex:1,paddingHorizontal:2,textAlign:'center',fontSize:17}} accessibilityLabel={'Set '+(i+1)+' '+k} placeholder={k==='weight'?a.unit:'reps'} keyboardType={k==='weight'?'decimal-pad':'number-pad'} value={e[k]} editable={editing} selectTextOnFocus onFocus={()=>{if(s.rest?.expired)modify(()=>s.rest=undefined)}} onChangeText={v=>modify(()=>e[k]=v.replace(',','.'))}/>
+ const prior=<Pressable disabled={!last||!editing} accessibilityLabel={'Reuse previous set '+(i+1)} accessibilityRole="button" style={{flex:1.25,justifyContent:'center',minHeight:44}} onPress={()=>{if(last)modify(()=>Object.assign(e,{weight:last.weight,reps:last.reps}))}}><T z={13} color={c.muted} style={st.center}>{last?last.weight+' × '+last.reps:'—'}</T></Pressable>
+ return <View key={m.id+i} style={[st.card,{padding:7,borderRadius:16,borderWidth:1,borderColor:target===i?'#566843':c.card}]}>
+ {compact&&<Row><Hint>Set {i+1} · Previous</Hint>{prior}</Row>}
+ <Row style={{gap:6}}>{!compact&&<><T style={[st.center,{width:24}]} color={c.lime}>{i+1}</T>{prior}</>}{field('weight')}{field('reps')}
+ <B label={e.done?'Edit set '+(i+1):'Log set '+(i+1)} kind={e.done?'lime':'dim'} disabled={!e.done&&(!valid(e)||!!live)} icon={<Check size={19} color={e.done?c.ink:c.muted}/>} on={()=>e.done?correct(i):log(i)}/></Row>
+ {e.done&&edit!==i&&!!last&&<Tag>{delta(e,last,a.unit)}</Tag>}
+ {edit===i&&<Row><B title="Undo" icon={<Undo2 {...muted}/>} on={()=>{undo(s,index,i);correct(-1);save()}}/><B disabled={!valid(e)} title="Save edit" flex on={()=>{correct(-1);save()}}/></Row>}</View>})}
+ {target>=0&&!live&&<B kind="lime" title={'Complete set '+(target+1)} disabled={!valid(m.rows[target])} on={()=>log(target)}/>}
+ {mi<0&&<B title="Finish workout" kind="lime" on={()=>go('Review')}/>}
+ <Row>{target>=0&&<B flex title="Bodyweight" on={()=>modify(()=>m.rows[target].weight='BW')}/>}<B flex title="Add set" icon={<Plus {...muted}/>} on={()=>modify(()=>m.rows.push(newRow(m.rows[m.rows.length-1])))}/></Row>
+ <T z={18}>Exercises</T>{a.moves.map((l,j)=><B key={l.id} title={l.name+'   '+l.rows.filter(x=>x.done).length+'/'+l.rows.length} kind={index===j?'dim':'card'} on={()=>{focus(j);go('Workout')}}/>)}
+ </>}
+ function body(){switch(page){
+ case 'Today':return <>
+ <Row style={st.between}><T z={36}>Today</T><B label="Settings" icon={<Settings2 color={c.white}/>} on={()=>go('Settings')}/></Row>
+ <Row style={{gap:4}}>{days.map((name,i)=>{const active=day===i,dt=new Date();dt.setDate(dt.getDate()+i-today);return <Pressable key={name} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{selected:active}} onPress={()=>pick(i)} style={{flex:1,alignItems:'center',gap:5,backgroundColor:active?c.lime:c.card,borderRadius:21,paddingVertical:12}}><T color={active?c.ink:c.muted} z={12}>{name[0]}</T><T color={active?c.ink:c.white} z={18}>{dt.getDate()}</T><View style={{backgroundColor:s.plan[i].training?(active?c.ink:c.lime):'transparent',height:5,width:5,borderRadius:4}}/></Pressable>})}</Row>
+ <View style={[st.card,{overflow:'hidden',minHeight:154,justifyContent:'center',paddingRight:128}]}><Plate/><Tag>{date(new Date().setDate(new Date().getDate()+day-today)).toUpperCase()}</Tag><T z={28}>{d.training?d.title||days[day]:s.plan.some(x=>x.lifts.length)?'Rest day':'No plan yet'}</T><Hint>{d.training?d.lifts.length+' exercises  ·  '+d.lifts.reduce((n,l)=>n+l.sets,0)+' sets':'Weekly split'}</Hint></View>
+ {a?<B title={'Resume '+a.title} kind="lime" on={run}/>:d.training&&d.lifts.length?<B title="Start workout" kind="lime" on={run}/>:<B title="Plan workout" kind="lime" on={()=>{d.training=true;changeDay(day);save()}}/>}
+ {d.training&&d.lifts.length?<><Row style={st.between}><T z={20}>Exercises</T><B title="Edit day" kind="plain" on={()=>changeDay(day)}/></Row>
+ {d.lifts.map((l,i)=><Row key={l.id} style={{paddingVertical:6,gap:14}}><View style={[st.pill,{backgroundColor:c.card}]}><Tag>{String(i+1).padStart(2,'0')}</Tag></View><T style={st.flex} z={16}>{l.name}</T><Hint>{l.sets} × {l.target}</Hint></Row>)}</>:<Hint>Tap any day above to train its routine. Your weekly plan stays in place.</Hint>}</>
+ case 'Split':return <><T z={34}>Weekly split</T><Hint>Repeats every week</Hint>{s.plan.map((x,i)=><Pressable key={i} accessibilityRole="button" onPress={()=>changeDay(i)} style={[st.card,st.row]}><View style={st.flex}><T z={18} color={i===today?c.lime:c.white}>{days[i]}</T><Hint>{x.training?(x.title||'Training')+' · '+x.lifts.length+' exercises':x.title||'Rest day'}</Hint></View><ChevronRight {...muted}/></Pressable>)}</>
+ case 'Day':return <><T z={30}>{days[day]}</T><Field placeholder="Workout name" accessibilityLabel="Workout name" value={d.title} onChangeText={v=>modify(()=>d.title=v)}/><Choice items={['Training','Rest']} value={d.training?'Training':'Rest'} on={x=>modify(()=>d.training=x==='Training')}/>
+ {d.training&&<><B title="Add exercise" kind="lime" on={()=>{search('');go('Exercises')}}/>{d.lifts.map(editPlan)}</>}
+ <B title="Done" kind="lime" on={()=>go('Today')}/><B title="Copy to another day" on={()=>go('Copy')}/></>
+ case 'Copy':return <><T z={28}>Copy {days[day]}</T><Hint>Choose a day to replace its routine.</Hint>{days.map((x,i)=>i!==day&&<B key={x} title={x} on={()=>{s.plan[i]=JSON.parse(JSON.stringify(d));save();changeDay(i)}}/>)}</>
+ case 'Exercises':return <><T z={30}>Add exercise</T><Field placeholder="Search or create" accessibilityLabel="Search exercises" value={query} onChangeText={search}/>{!!query.trim()&&![...s.custom,...library].some(x=>x.toLowerCase()===query.trim().toLowerCase())&&<B title={'Create “'+query.trim()+'”'} kind="lime" on={()=>add(query)}/>}
+ {[...s.custom,...library].filter(x=>x.toLowerCase().includes(query.toLowerCase())).map(x=><B key={x} disabled={d.lifts.some(l=>l.id===x.toLowerCase())} title={x} kind="card" on={()=>add(x)}/>)}</>
+ case 'Workout':return workout()
+ case 'Review':return a&&<><T z={26}>Finish workout?</T><B title={count(a)?'Save workout':'Discard empty workout'} kind="lime" disabled={a.moves.some(l=>l.rows.some(e=>e.done&&!valid(e)))} on={()=>{const n=count(a);finish(s,Date.now());save();select(0);go(n?'Summary':'Today')}}/><B title="Keep lifting" on={()=>go('Workout')}/>{history(a)}</>
+ case 'History':case 'Summary':return h&&<>{page==='Summary'&&<T z={25}>Workout saved</T>}{history(h)}<B title="Done" kind="lime" on={()=>go('Today')}/></>
+ case 'Progress':return <><T z={34}>Progress</T>{!s.history.length&&<Hint>Your saved workouts and lifting trends will appear here.</Hint>}
+ <View style={st.wrap}>{Array.from(new Set(s.history.flatMap(x=>x.moves.filter(l=>l.rows.some(e=>e.done)).map(l=>l.name)))).map(x=><B title={x} key={x} on={()=>{chart(x);go('Chart')}}/>)}</View>
+ <T z={22}>History</T>{s.history.map((x,i)=><Pressable key={x.start} accessibilityRole="button" style={st.card} onPress={()=>{select(i);go('History')}}><Tag>{date(x.start)}</Tag><T z={20}>{x.title}</T><Hint>{count(x)} sets   ·   {time((x.end!-x.start)/1000)}</Hint></Pressable>)}</>
+ case 'Chart':{const points=s.history.slice().reverse().flatMap(x=>x.moves.filter(l=>l.id===metric.toLowerCase()).flatMap(l=>l.rows.flatMap((e,i)=>e.done?[{when:x.start,i,w:convert(e.weight,x.unit,cfg.unit),reps:e.reps}]:[])))
+ const peak=Math.max(1,...points.map(v=>Number(v.w)||0)),coords=points.map((v,i)=>[10+i*282/Math.max(1,points.length-1),134-(+v.w||0)/peak*120])
+ return <><T z={30}>{metric}</T><Tag>LOAD   /   {cfg.unit.toUpperCase()}   ·   ALL SETS</Tag><View style={st.card}><Svg width="100%" height={148} viewBox="0 0 304 148"><Polyline points={coords.map(v=>v.join(',')).join(' ')} stroke={c.green} strokeWidth={3} fill="none"/>{coords.map(([x,y],i)=><Circle key={i} cx={x} cy={y} r={4} fill={c.lime}/>)}</Svg></View>{points.map((v,i)=><Row key={i} style={st.between}><Hint>{i+1} · {date(v.when)} · Set {v.i+1}</Hint><T>{v.w} {v.w==='BW'?'':cfg.unit} × {v.reps}</T></Row>)}</>}
+ case 'Settings':return <><T z={32}>Settings</T><Tag>WEIGHT</Tag>{a?<Hint>Finish your workout to change units.</Hint>:<Choice items={['lb','kg']} value={cfg.unit} on={v=>modify(()=>cfg.unit=v==='lb'?'lb':'kg')}/>}
+ <Step title="Rest" value={cfg.duration} min={120} max={180} clock on={n=>modify(()=>cfg.duration=n)}/><Choice items={['2:00','2:30','3:00']} value={time(cfg.duration).slice(1)} on={v=>modify(()=>cfg.duration=v==='2:00'?120:v==='2:30'?150:180)}/>
+ {([['games','Rest games'],['haptics','Haptics'],['alerts','Rest reminders'],['solid','Reduce transparency'],['quiet','Reduce motion']] as const).map(([k,t])=><Row key={k}><T style={st.flex}>{t}</T><B title={cfg[k]?'On':'Off'} label={t+' '+(cfg[k]?'On':'Off')} selected={cfg[k]} on={async()=>{if(k==='alerts'&&!cfg.alerts&&!await optIn()){setError('Reminders unavailable. The foreground timer still works.');return}cfg[k]=!cfg[k];if(!cfg.games&&s.rest){s.rest.mode='timer';delete s.rest.game}save()}}/></Row>)}
+ {cfg.games&&<><Tag>WHEN REST STARTS</Tag><Choice items={['picker','timer','shuffle',...games]} value={cfg.auto} on={v=>modify(()=>cfg.auto=v as typeof cfg.auto)}/><Hint>Star games in the picker to include them in shuffle.</Hint></>}
+ <B title="Done" on={()=>go('Today')}/></>
+ }}
+ const back:Partial<Record<Page,Page>>={Day:'Split',Exercises:'Day',Copy:'Day',Settings:'Today',Chart:'Progress',History:'Progress',Review:'Workout',Summary:'Today'}
+ return <motion.Provider value={!reduced&&!cfg.quiet}><SafeAreaView style={{flex:1,backgroundColor:c.ink}}><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,width:'100%',maxWidth:560,alignSelf:'center',paddingHorizontal:18}}>
+ {!!a&&<Island solid={opaque||cfg.solid} context={(a.moves[Math.max(0,mi)]?.name??a.title)+' · '+(ri+1)} left={left} total={live?live.end-(live.extended?live.original:live.start):1} open={open} toggle={()=>expand(!open)}/>}
+ {!!error&&<B title={error} kind="hot" on={()=>setError('')}/>}
+ {!!back[page]&&<Row><B title={back[page]} icon={<ChevronLeft {...muted}/>} kind="plain" on={()=>go(back[page]!)}/></Row>}
+ <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={{paddingTop:inLog?7:14,paddingBottom:28}}>
+ <Rise key={page+(onRest?restMode??'':'')} style={{gap:14}}>{body()}</Rise>
+ </ScrollView>
+ {showTabs&&<Row style={{backgroundColor:cfg.solid||opaque?c.card:'#1a1f28f5',borderRadius:26,padding:7,marginBottom:8,borderWidth:1,borderColor:c.line}}>{tabs.map((t,i)=>{const Icon=[CalendarDays,Layers,ChartNoAxesCombined][i],color=page===t?c.lime:c.muted;return <Pressable key={t} onPress={()=>go(t)} accessibilityRole="tab" accessibilityState={{selected:page===t}} style={{flex:1,minHeight:50,alignItems:'center',justifyContent:'center',gap:3}}><Icon color={color} size={19}/><T z={13} color={color}>{t}</T></Pressable>})}</Row>}
+ </KeyboardAvoidingView></SafeAreaView></motion.Provider>
+}
