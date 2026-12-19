@@ -1,0 +1,49 @@
+# Setbreak
+
+An offline, portrait React Native lifting log with optional games during rest. Expo SDK 55, Expo Router, strict TypeScript and SQLite. Change the display name in `app.config.ts`. There is no backend, signup, analytics service or music credential.
+
+## Try it
+
+1. Choose **Plan workout**, name the session, then add Bench press. The default three sets are enough to try the flow. Choose **Done** and **Start workout**.
+2. Enter a weight and reps or choose **Bodyweight**. Tap **Complete set 1**. Rest starts immediately. Select **Mini Golf**, pull back anywhere on the course and release. Tap the top island to expand it.
+3. Use **End rest** for a short demo. To test expiry, wait the full 2½ minutes. The log returns with set 2 ready. A single extension can use only the time left before the original deadline plus 30 seconds.
+4. Tap a checked set to edit it or undo. Choose **Finish** and **Save workout**. Start another workout to see the previous values. Suggestions require explicit completion.
+5. Use **Progress** for dated workouts and individual lift charts. In **Today** settings, turn games off for timer-only rests, change the unit between sessions or choose a game to launch automatically.
+
+## Local development
+
+Use Node 24 LTS with npm. A Mac with Xcode, command-line tools, CocoaPods and signing for a physical iPhone is required for iOS. For Android install Android Studio with SDK platform 36, platform-tools, a compatible emulator or USB debug device, and JDK 17. Configure ANDROID_HOME, JAVA_HOME and PATH. Follow the [Expo local environment setup](https://docs.expo.dev/get-started/set-up-your-environment/).
+
+```sh
+npm ci
+npm run ios -- --device
+# or
+npm run android -- --device
+```
+
+Omit `-- --device` to use the default simulator or emulator. Run `npm start` to reconnect a development build to Metro. Rebuild after native changes. Expo Go lacks the custom session module. For a standalone local test without Metro, use a signed Release configuration on your device, for example `npx expo run:ios --configuration Release --device` or `npx expo run:android --variant release --device`. Keep signing keys out of the project. No publishing step is needed.
+
+For a browser preview use `npm run web`. The browser uses local storage. Native data stays in SQLite and is separate from browser storage. Removing the app or clearing storage can erase workouts. No cloud backup or account recovery is provided by Setbreak.
+
+## Verification
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npx expo install --check
+npx expo export --platform ios --output-dir dist/ios
+npx expo export --platform android --output-dir dist/android
+```
+
+For end-to-end tests install Google Chrome, run `npm run web -- --port 8081` and use `npm run test:web` in another terminal. Set TEST_URL if Metro uses a different port. The script launches an isolated browser, controls its clock, and writes screenshots to ignored `.tmp/`. Test workouts are created only in the temporary context. See [device verification and limitations](docs/verification.md).
+
+## How state works
+
+- `src/workout.ts` stores an independent snapshot of a routine per session. History lookup uses the normalized exercise ID and set index from the latest completed matching workout. The source unit stays with each session.
+- `src/storage.ts` migrates SQLite using user_version. A single-row snapshot keeps the active workout, deadlines, settings and checkpoints together. Saves are synchronous. Long histories will increase write cost.
+- A rest has one origin and two possible deadlines. Foreground reconciliation, relaunch and input checks use absolute time. Device wall-clock changes can affect the countdown. A previously rested set cannot grant a second rest on redo.
+- `src/games.ts` owns launch, input eligibility and retries. Motion loops run only for mounted active games. The current game model contains positions and velocities. It is saved at actions, lifecycle changes and periodically in motion. Abrupt termination can lose part of the last animation interval. Tournament progress belongs to the workout. Other unfinished puzzles can persist between workouts.
+- Android media session access is opt-in. The module handles only the two supported player packages. No audio playback, ducking, unrelated notification processing or metadata persistence is used.
+
+See [design and content references](docs/references.md) and the [roadmap](docs/roadmap.md).
