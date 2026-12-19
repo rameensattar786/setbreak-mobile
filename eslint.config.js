@@ -1,2 +1,2 @@
-const expo = require('eslint-config-expo/flat')
-module.exports = [...expo]
+const expo = require("eslint-config-expo/flat");
+module.exports = [...expo];

@@ -20,7 +20,7 @@ class Access : NotificationListenerService()
 
 class SessionRemoteModule : Module() {
   private val ctx: Context get() = requireNotNull(appContext.reactContext)
-  private val manager get() = ctx.getSystemService(MediaSessionManager::class.java)
+  private val manager get() = requireNotNull(ctx.getSystemService(MediaSessionManager::class.java))
   private val listener get() = ComponentName(ctx, Access::class.java)
   private val handler = Handler(Looper.getMainLooper())
   private val players = mapOf("com.spotify.music" to "Spotify", "com.google.android.apps.youtube.music" to "YouTube Music")
@@ -29,7 +29,7 @@ class SessionRemoteModule : Module() {
   private var bound = emptyList<MediaController>()
   private var observing = false
   private fun access(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 27)
-    ctx.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(listener)
+    requireNotNull(ctx.getSystemService(NotificationManager::class.java)).isNotificationListenerAccessGranted(listener)
     else Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners")?.split(':')?.contains(listener.flattenToString()) == true
 
   private fun sessions() = manager.getActiveSessions(listener)

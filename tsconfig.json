@@ -1,1 +1,5 @@
-{"extends":"expo/tsconfig.base","compilerOptions":{"strict":true,"noEmit":true},"exclude":["node_modules","android","ios",".tmp","dist"]}
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": { "strict": true, "noEmit": true },
+  "exclude": ["node_modules", "android", "ios", ".tmp", "dist"]
+}
