@@ -14,10 +14,13 @@ import {
 import { games, retry, canPlay, launch } from "../src/games";
 import {
   basket,
+  boardHalfWidth,
+  boardZ,
   flight,
   flick,
   inFlight,
   project,
+  radius,
   rim,
   handY,
   hoopY,
@@ -77,6 +80,25 @@ test("short, off-centre and hard shots can miss, rebound or bank", () => {
   assert.equal(bank.points, 2);
   assert.equal(shot(0, 90, 450).points, 0);
   assert.equal(shot(0, 90, 80).points, 3);
+});
+test("bank shots only bounce when the ball reaches the narrower backboard", () => {
+  for (const side of [-1, 1]) {
+    const towardBoard = (x: number) => {
+      const b = {
+        ...basket(),
+        x: side * x,
+        y: rim.y + 0.24,
+        z: boardZ - radius - 0.01,
+        vz: 4,
+      };
+      flight(b, 0.02);
+      return b;
+    };
+    const onBoard = towardBoard(boardHalfWidth - 0.01);
+    const wide = towardBoard(boardHalfWidth + radius + 0.01);
+    assert.ok(onBoard.bank && onBoard.vz < 0);
+    assert.ok(!wide.contact && wide.vz > 0);
+  }
 });
 test("flicks aimed at the visible hoop reach it from all spots on short and tall screens", () => {
   for (const height of [342, 420, 545]) {

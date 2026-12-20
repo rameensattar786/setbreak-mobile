@@ -1,9 +1,9 @@
 import React, { useEffect, useContext, useState, useRef } from "react";
 import { View, StyleSheet, type GestureResponderEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Flame, RotateCcw } from "lucide-react-native";
-import { flight, flick, hoopY, inFlight, type Point } from "./arcade";
-import { Arena, Shot, type Aim } from "./Arena";
+import { RotateCcw } from "lucide-react-native";
+import { flight, flick, inFlight, type Point } from "./arcade";
+import { Arena, Scoreboard, Shot, type Aim } from "./Arena";
 import { B, T, Tag, Row, c, motion, styles } from "./ui";
 import { useViewport } from "./viewport";
 import { canPlay, retry } from "./games";
@@ -138,7 +138,7 @@ export function Court({
           borderRadius: 24,
           alignSelf: "center",
           overflow: "hidden",
-          backgroundColor: "#0c1b35",
+          backgroundColor: "#ce6345",
           ...{ touchAction: "none" },
         }}
         onStartShouldSetResponder={() => live() && !rolling}
@@ -159,6 +159,14 @@ export function Court({
       >
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Arena height={h} />
+          <View
+            accessible
+            accessibilityLabel={"Score " + b.points + ", streak " + b.streak}
+            accessibilityLiveRegion="polite"
+            style={StyleSheet.absoluteFill}
+          >
+            <Scoreboard height={h} points={b.points} streak={b.streak} />
+          </View>
         </View>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Shot
@@ -170,86 +178,23 @@ export function Court({
             entry={entry}
           />
         </View>
-        <Row
-          pointerEvents="none"
-          style={[st.hud, h * scale < 390 && { top: 4, left: 9, right: 9 }]}
-        >
-          <Row style={st.readout}>
-            <T
-              z={25}
-              accessibilityLabel={"Score " + b.points}
-              style={st.number}
-            >
-              {b.points}
-            </T>
-            <T z={11} color="#bdd6f9">
-              PTS
-            </T>
-          </Row>
-          <Row style={st.readout}>
-            <Flame color="#ffb055" fill="#ff692a" size={20} />
-            <T
-              z={21}
-              accessibilityLabel={"Streak " + b.streak}
-              style={st.number}
-            >
-              {b.streak}
-            </T>
-          </Row>
-        </Row>
-        {!!b.last && !aim && (
-          <View
-            pointerEvents="none"
-            style={[st.message, { top: (hoopY(h) + 57) * scale }]}
-          >
-            <T
-              z={16}
-              accessibilityLiveRegion="polite"
-              color={b.scored ? "#ffec98" : c.white}
-            >
-              {b.last}
-            </T>
-          </View>
-        )}
       </View>
       <Row style={styles.between}>
-        <T z={13} style={{ flexShrink: 1 }} color={c.muted}>
-          Flick up toward the hoop to shoot.
+        <T
+          z={b.last ? 16 : 13}
+          style={{ flexShrink: 1 }}
+          accessibilityLiveRegion="polite"
+          color={b.last ? (b.scored ? c.lime : c.orange) : c.muted}
+        >
+          {b.last || "Flick up toward the hoop."}
         </T>
         <B
-          kind="dim"
-          label="Retry"
-          icon={<RotateCcw color={c.white} size={18} />}
+          kind="card"
+          title="Retry"
+          icon={<RotateCcw color={c.lime} size={17} />}
           on={restart}
         />
       </Row>
     </View>
   );
 }
-const st = StyleSheet.create({
-  hud: {
-    position: "absolute",
-    top: 9,
-    right: 16,
-    left: 16,
-    justifyContent: "space-between",
-  },
-  number: {
-    color: c.white,
-    fontFamily: "Manrope_800ExtraBold",
-    textShadowColor: "#030c2c",
-    textShadowRadius: 6,
-    textShadowOffset: { width: 0, height: 2 },
-  },
-  readout: { gap: 5 },
-  message: {
-    position: "absolute",
-    alignSelf: "center",
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    backgroundColor: "#061636ed",
-    borderColor: "#a3cfff55",
-    borderWidth: 1,
-  },
-});

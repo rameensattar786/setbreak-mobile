@@ -6,14 +6,15 @@ import Svg, {
   G,
   Rect,
   Defs,
-  Stop,
   LinearGradient,
-  RadialGradient,
-  Pattern,
+  Stop,
+  Text as Label,
 } from "react-native-svg";
 import {
   hoopY,
   pixels,
+  boardZ,
+  boardHalfWidth,
   rim,
   project,
   inFlight,
@@ -21,221 +22,232 @@ import {
   type Point,
 } from "./arcade";
 
-const rng = (i: number) => {
-  const n = Math.sin(i * 91.47) * 43758.55;
-  return n - Math.floor(n);
-};
-const blue = "#63dfff";
-const seats = [
-  "#4c7cc1",
-  "#c2dffa",
-  "#6694ce",
-  "#387ec1",
-  "#e38c71",
-  "#829dcd",
-];
-// Small crowd silhouettes are batched by colour, not one component per seat.
-const crowd = seats.map((_, k) => {
+// Group the bricks by colour. The wall doesn't need a component per brick.
+const bricks = ["#db6747", "#e47751", "#c65339", "#f28b5a"].map((fill, i) => {
   let d = "";
-  for (let r = 0; r < 10; r++)
-    for (let c = 0; c < 58; c++) {
-      const i = r * 58 + c;
-      if (Math.floor(rng(i) * seats.length) !== k) continue;
-      const x = Math.round(c * 6 + rng(i + 3) * 3),
-        y = Math.round(
-          172 + r * 8 + rng(i + 13) * 3 - ((x - 170) / 170) ** 2 * 34,
-        );
-      d += "M" + x + " " + y + "h2v3h-2zm-1 3h4l1 4h-6z";
+  for (let row = 0; row < 18; row++) {
+    for (let col = 0; col < 9; col++) {
+      const n = row * 9 + col,
+        pick = (n * 37 + row * row * 11 + col * col * 3) % 23;
+      if ((pick < 12 ? 0 : pick < 17 ? 1 : pick < 21 ? 2 : 3) !== i) continue;
+      d +=
+        "M" +
+        (col * 46 - (row % 2) * 23 - 8) +
+        " " +
+        (row * 19 - 3) +
+        "h41q2 0 2 2v14q0 1-2 1h-41q-2 0-2-2v-13q0-2 2-2Z";
     }
-  return d;
+  }
+  return <Path key={i} d={d} fill={fill} />;
 });
 
-const Stands = memo(function Stands() {
+function Ivy() {
   return (
     <G>
-      <Path d="M0 78Q170 166 340 78V282H0Z" fill="#112952" />
-      {Array.from({ length: 9 }, (_, i) => (
-        <Path
-          key={i}
-          d={"M0 " + (86 + i * 6) + "q170 80 340 0"}
-          stroke="#1d4277"
-          strokeWidth={2}
-          fill="none"
-        />
-      ))}
-      <Path d="M0 124Q170 200 340 124V265H0Z" fill="#0b2041" />
-      {crowd.map((d, i) => (
-        <Path key={i} d={d} fill={seats[i]} opacity={i === 1 ? 0.56 : 0.41} />
-      ))}
-      <Path d="M0 120Q170 199 340 120L340 138Q170 214 0 138Z" fill="#061533" />
       <Path
-        d="M0 125Q170 203 340 125"
-        stroke="#2861b3"
-        strokeWidth={6}
-        fill="none"
+        d="M0 0H83L65 16L42 21L37 36L18 34L24 55L11 77L0 80Z"
+        fill="#822d27"
+        opacity={0.32}
+      />
+      <Path d="M0 0H74L49 14L33 13L33 26L14 39L17 51L0 75Z" fill="#125649" />
+      <Path d="M0 0H64L48 16L29 10L25 29L6 36L14 52L0 66Z" fill="#168865" />
+      <Path
+        d="M16 5L34 6L41 27L22 20Z M0 32L16 43L13 62L0 50Z M52 0L64 1L78 12L60 12Z"
+        fill="#49c76c"
       />
       <Path
-        d="M0 124Q170 202 340 124"
-        stroke={blue}
-        strokeWidth={2}
-        fill="none"
+        d="M16 5L41 27L22 20Z M0 32L13 62L0 50Z M52 0L78 12L60 12Z"
+        fill="#1a9263"
       />
       <Path
-        d="M0 130Q170 209 340 130"
-        stroke="#a8e8ff"
-        strokeWidth={1.3}
-        strokeDasharray="15 4"
-        fill="none"
+        d="M0 0H30L19 15L0 22Z M26 0H58L43 10Z M0 23L20 20L8 31L0 33Z"
+        fill="#a4df64"
       />
       <Path
-        d="M0 148L70 180L36 267H0Z M340 148L270 180L304 267H340Z"
-        fill="#000a2a"
-        opacity={0.3}
+        d="M0 22L30 0L19 15Z M26 0H58L43 5Z M0 33L20 20L8 31Z"
+        fill="#57bf63"
       />
-      <Path d="M0 218Q170 275 340 218V294H0Z" fill="#091a39" />
-      <Path
-        d="M0 222Q170 277 340 222"
-        fill="none"
-        stroke={blue}
-        strokeOpacity={0.4}
-        strokeWidth={2}
-      />
-      {[0, 1].map((i) => (
-        <G key={i} transform={i ? "translate(340 0) scale(-1 1)" : undefined}>
-          <Path
-            d="M0 88L157 39M0 57L120 14M70 0L144 100M116 0L156 71M12 37L107 129"
-            stroke="#285089"
-            strokeWidth={3}
-            fill="none"
-            opacity={0.45}
-          />
-          <Path
-            d="M0 68L167 9M0 66L167 7"
-            stroke="#64bcfa"
-            strokeWidth={1.4}
-            opacity={0.4}
-          />
-          <Path
-            d="M0 88L86 58L241 300L96 248Z"
-            fill="url(#lightShaft)"
-            opacity={0.32}
-          />
-          <G transform="translate(3 79) rotate(-18)">
-            <Rect x={-4} y={-4} width={87} height={17} fill="#234a84" rx={2} />
-            <Ellipse cx={38} cy={4} rx={110} ry={50} fill="url(#lampGlow)" />
-            {Array.from({ length: 10 }, (_, n) => (
-              <G key={n} x={n * 8}>
-                <Rect width={5.8} height={4.2} fill="#fff" rx={1} />
-                <Rect y={5.5} width={5.8} height={4.2} fill="#caf5ff" rx={1} />
-              </G>
-            ))}
-          </G>
-          <Path d="M0 250H85L112 278H0Z" fill="#0d387c" />
-          <Path d="M0 251H84L107 276H0Z" fill="url(#sideLed)" />
-          <Path
-            d="M6 257L16 264L6 271M18 257L28 264L18 271 M30 257L40 264L30 271"
-            stroke="#b8f5ff"
-            strokeWidth={3}
-            fill="none"
-          />
-          <Path d="M0 277H130" stroke="#78dafc" strokeWidth={2} />
-        </G>
-      ))}
-      <Rect y={280} width={340} height={8} fill="#060f27" />
     </G>
   );
-});
+}
 
-const hardwood = Array.from({ length: 29 }, (_, i) => {
-  const x = i * 14 - 33;
-  const m = (x - 170) * 1.25;
-  return (
-    <G key={i}>
-      <Path
-        d={"M" + x + " 286h14L" + (x + m + 31.5) + " 500H" + (x + m) + "Z"}
-        fill={i % 3 ? "#fff3bc" : "#9c4627"}
-        fillOpacity={0.04 + 0.16 * rng(i)}
-        stroke="#81432e"
-        strokeOpacity={0.2}
-        strokeWidth={0.65}
-      />
-      {[rng(i) * 0.25, 0.27 + rng(i + 9) * 0.42, 0.75 + rng(i * 73) * 0.4].map(
-        (a, j) => (
-          <Path
-            key={j}
-            d={
-              "M" + (x + m * a) + " " + (286 + a * 214) + "h" + (14 + 17.5 * a)
-            }
-            stroke="#7c4233"
-            strokeWidth={0.7}
-            opacity={0.32}
-          />
-        ),
-      )}
-    </G>
-  );
-});
-const Floor = memo(function Floor() {
+const Yard = memo(function Yard() {
   return (
     <G>
-      <Rect y={286} width={340} height={214} fill="url(#maple)" />
-      {hardwood}
-      <Path d="M0 286H340V307H0Z" fill="#132d61" />
+      <Defs>
+        <LinearGradient id="brickShade" x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0" stopColor="#ffb55c" stopOpacity={0.24} />
+          <Stop offset=".62" stopColor="#ba3d31" stopOpacity={0.15} />
+          <Stop offset="1" stopColor="#6c2628" stopOpacity={0.36} />
+        </LinearGradient>
+        <LinearGradient id="courtPaint" x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0" stopColor="#118d9e" />
+          <Stop offset="1" stopColor="#35c0bc" />
+        </LinearGradient>
+      </Defs>
+      <Rect width={340} height={321} fill="#ad4737" />
+      {bricks}
+      <Rect width={340} height={321} fill="url(#brickShade)" />
       <Path
-        d="M101 306L239 306L296 398H44Z"
-        fill="url(#paint)"
-        stroke="#fbf5db"
-        strokeWidth={2.2}
+        d="M0 0H340V56L301 54L308 42L252 63L254 48L195 76L134 44L40 89L49 67L0 100Z"
+        fill="#772936"
+        opacity={0.12}
+      />
+      <Ivy />
+      <G transform="translate(340 0) scale(-.82 .76)">
+        <Ivy />
+      </G>
+      <Rect y={304} width={340} height={17} fill="#873931" />
+      <Rect y={307} width={340} height={10} fill="#ac4236" />
+      <Rect y={317} width={340} height={183} fill="#f7b764" />
+      <Path d="M0 317H340V333H0Z" fill="#d78948" />
+      <Path
+        d="M0 322H340M0 350H340M0 385H340M0 431H340M0 488H340"
+        stroke="#bc682d"
+        strokeWidth={1.5}
+        opacity={0.38}
+      />
+      <Path
+        d="M0 324H340M0 352H340M0 387H340M0 433H340M0 490H340"
+        stroke="#ffdf92"
+        strokeWidth={2}
+        opacity={0.68}
+      />
+      <Path
+        d="M47 350L36 385M293 350L304 385M23 431L0 488M317 431L340 488M124 488L122 500M218 488L220 500"
+        stroke="#ce803f"
+        strokeWidth={1.5}
+      />
+      <Path
+        d="M87 318H253L363 441Q170 520 -23 441Z"
+        fill="url(#courtPaint)"
+        stroke="#125663"
+        strokeWidth={4}
         strokeLinejoin="round"
+      />
+      <Path
+        d="M89 319H251L357 440Q170 513 -17 440Z"
+        fill="none"
+        stroke="#fff4cb"
+        strokeWidth={2.5}
+      />
+      <Path d="M87 317H253L267 333H73Z" fill="#045a75" opacity={0.36} />
+      <Path
+        d="M122 332A48 14 0 0 0 218 332 M79 354H65M58 378H44M261 354H275M282 378H296"
+        stroke="#fff8d6"
+        strokeWidth={2.5}
+        fill="none"
+        opacity={0.9}
+      />
+      <Path
+        d="M34 429A136 40 0 0 1 306 429"
+        fill="none"
+        stroke="#fff6d4"
+        strokeDasharray="12 10"
+        strokeWidth={2.5}
+        opacity={0.82}
+      />
+      <Path d="M0 317H340" stroke="#733128" strokeWidth={3} />
+      <Path
+        d="M164 323L186 323L263 358L244 362Z"
+        fill="#0c606f"
+        opacity={0.32}
       />
       <Ellipse
         cx={170}
-        cy={398}
-        rx={126}
-        ry={42}
-        fill="#255ca9"
-        fillOpacity={0.89}
+        cy={325}
+        rx={22}
+        ry={4.5}
+        fill="#124f5a"
+        opacity={0.62}
       />
-      <Path
-        d="M44 398A126 42 0 0 0 296 398M0 306H340M44 398H296"
-        stroke="#fffae9"
-        strokeWidth={2.4}
-        fill="none"
-      />
-      <Path
-        d="M44 398A126 42 0 0 1 296 398"
-        fill="none"
-        stroke="#dfebff"
-        strokeWidth={1.65}
-        strokeDasharray="14 10"
-      />
-      <Path
-        d="M112 319A58 17 0 0 0 228 319 M0 448Q170 505 340 448"
-        stroke="#fffae7"
-        strokeWidth={2.5}
-        fill="none"
-      />
-      <Path
-        d="M90 322H81M79 341H68M62 368H49M250 322H259M261 341H272M278 368H291"
-        stroke="#fff4d1"
-        strokeWidth={2.6}
-      />
-      <Path
-        d="M74 287H108L36 500H0V439ZM245 287H263L340 465V500H317Z"
-        fill="url(#shine)"
-      />
-      <Path d="M147 291H192L219 500H118Z" fill="#fff" opacity={0.09} />
-      <Path d="M0 287H340" stroke="#a9ebff" strokeWidth={2.1} />
-      <Rect y={286} width={340} height={214} fill="url(#floorShade)" />
-      <Ellipse cx={170} cy={295} rx={63} ry={7} fill="#130e2c" opacity={0.48} />
     </G>
   );
 });
 
+function scoreboardLayout(height: number) {
+  const scale = Math.min(1, (height - 60) / 365);
+  const y = Math.min(20, Math.max(7, height * 0.075 - 19));
+  return { scale, y, bottom: y + 55 * scale };
+}
+const board =
+  "M-80 5V-46Q-80-55-71-62Q-55-75-33-75H-27Q-24-75-22-73L-16-67H16L22-73Q24-75 27-75H33Q55-75 71-62Q80-55 80-46V5Q80 9 76 11L42 27Q38 29 34 29H-34Q-38 29-42 27L-76 11Q-80 9-80 5Z";
+const Backboard = memo(function Backboard({ height }: { height: number }) {
+  const cy = hoopY(height);
+  // Keep the rim fixed and leave a clear strip of wall above the shoulders.
+  const sy = Math.min(1.07, (cy - scoreboardLayout(height).bottom - 12) / 75);
+  const sx = (boardHalfWidth * pixels(boardZ)) / 80;
+  return (
+    <G transform={"translate(170 " + cy + ")"}>
+      <Rect
+        x={-6}
+        width={12}
+        height={height * 0.65 - cy}
+        fill="#914139"
+        stroke="#783134"
+        strokeWidth={2}
+      />
+      <Rect x={-5} width={10} height={height * 0.65 - cy} fill="#c3d2c9" />
+      <Rect x={-5} width={6} height={height * 0.65 - cy} fill="#fff6d8" />
+      <Rect
+        x={-8}
+        y={height * 0.65 - cy - 8}
+        width={16}
+        height={8}
+        rx={2}
+        fill="#91acaa"
+        stroke="#314953"
+        strokeWidth={1.5}
+      />
+      <G transform={"scale(" + sx + " " + sy + ")"}>
+        <Path
+          d={board}
+          transform="translate(6 11)"
+          fill="#692631"
+          opacity={0.35}
+        />
+        <Path
+          d={board}
+          transform="translate(0 4)"
+          stroke="#762d27"
+          strokeWidth={4}
+          fill="#d5ceab"
+        />
+        <Path
+          testID="backboard"
+          d={board}
+          fill="#fff9e8"
+          stroke="#78312a"
+          strokeWidth={2.6}
+        />
+        <Path
+          d={board}
+          transform="translate(0 -1.8) scale(.923 .89)"
+          fill="none"
+          stroke="#d84731"
+          strokeWidth={3.5}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M-26 -4V-43H26V-4Z"
+          fill="none"
+          stroke="#ce382b"
+          strokeWidth={4.5}
+        />
+        <Path d="M-27-2H32L24 26H-14Z" fill="#cf9e7e" opacity={0.35} />
+        {[-65, 65].map((x) => (
+          <G key={x}>
+            <Circle cx={x} cy={-23} r={2.2} fill="#aba896" />
+            <Circle cx={x} cy={-24} r={1.2} fill="#f1e8d8" />
+          </G>
+        ))}
+      </G>
+      <Rect x={-12} y={-7} width={24} height={15} rx={2} fill="#8a2924" />
+      <Rect x={-10} y={-7} width={20} height={8} fill="#ef4a2e" />
+    </G>
+  );
+});
 export const Arena = memo(function Arena({ height }: { height: number }) {
-  const y = hoopY(height),
-    top = Math.max(47, y - 101),
-    w = 200;
   return (
     <Svg
       width="100%"
@@ -243,174 +255,134 @@ export const Arena = memo(function Arena({ height }: { height: number }) {
       viewBox={"0 0 340 " + height}
       pointerEvents="none"
     >
-      <Defs>
-        <LinearGradient id="scoreShade" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0" stopColor="#060d21" stopOpacity=".88" />
-          <Stop offset=".57" stopColor="#060d21" stopOpacity=".6" />
-          <Stop offset="1" stopColor="#060d21" stopOpacity="0" />
-        </LinearGradient>
-        <LinearGradient id="roof" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0" stopColor="#050c20" />
-          <Stop offset=".54" stopColor="#183667" />
-          <Stop offset="1" stopColor="#437dc5" />
-        </LinearGradient>
-        <LinearGradient id="lightShaft" x1="0%" y1="0%" x2="30%" y2="100%">
-          <Stop offset="0" stopColor="#a1eaff" />
-          <Stop offset="1" stopColor="#69baff" stopOpacity={0} />
-        </LinearGradient>
-        <RadialGradient id="lampGlow">
-          <Stop offset="0" stopColor="#fcfeff" stopOpacity={0.98} />
-          <Stop offset=".4" stopColor="#6fdcff" stopOpacity={0.68} />
-          <Stop offset="1" stopColor="#4899eb" stopOpacity={0} />
-        </RadialGradient>
-        <LinearGradient id="sideLed" x1="0%" y1="0%" x2="100%" y2="0%">
-          <Stop offset="0" stopColor="#0b326e" />
-          <Stop offset="1" stopColor="#207dde" />
-        </LinearGradient>
-        <LinearGradient id="maple" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0" stopColor="#cd7543" />
-          <Stop offset=".48" stopColor="#f9be7b" />
-          <Stop offset="1" stopColor="#ca7645" />
-        </LinearGradient>
-        <LinearGradient id="paint" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0" stopColor="#12345f" />
-          <Stop offset="1" stopColor="#3681d0" />
-        </LinearGradient>
-        <LinearGradient id="shine" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0" stopColor="#fff" stopOpacity={0.07} />
-          <Stop offset=".32" stopColor="#fff8d3" stopOpacity={0.39} />
-          <Stop offset="1" stopColor="#fff" stopOpacity={0} />
-        </LinearGradient>
-        <LinearGradient id="floorShade" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0" stopColor="#051735" stopOpacity={0.18} />
-          <Stop offset=".47" stopColor="#04142c" stopOpacity={0} />
-          <Stop offset="1" stopColor="#391426" stopOpacity={0.49} />
-        </LinearGradient>
-        <LinearGradient id="glassBoard" x1="0%" y1="0%" x2="70%" y2="100%">
-          <Stop offset="0" stopColor="#a9dcff" stopOpacity={0.8} />
-          <Stop offset=".52" stopColor="#487fb9" stopOpacity={0.67} />
-          <Stop offset="1" stopColor="#193969" stopOpacity={0.9} />
-        </LinearGradient>
-      </Defs>
-      <Rect width={340} height={height} fill="url(#roof)" />
       <G transform={"scale(1 " + height / 500 + ")"}>
-        <Stands />
-        <Floor />
+        <Yard />
       </G>
-      <Rect
-        width={340}
-        height={height < 400 ? 55 : 65}
-        fill="url(#scoreShade)"
-      />
-      <G>
-        <Path
-          d={"M160 " + y + "h20l7 " + (0.59 * height - y) + "h-34Z"}
-          fill="#081736"
-        />
-        <Rect
-          x={151}
-          y={height * 0.448}
-          width={38}
-          height={height * 0.144}
-          fill="#0c1c3c"
-          rx={4}
-        />
-        <Rect
-          x={154}
-          y={height * 0.452}
-          width={32}
-          height={height * 0.134}
-          fill="#224e94"
-          rx={3}
-        />
-        <Rect
-          x={158}
-          y={height * 0.452}
-          width={24}
-          height={height * 0.134}
-          fill="#16376b"
-        />
-        <Path
-          d={"M162 " + height * 0.532 + "l8 -6 8 6m-16 7l8 -6 8 6"}
-          stroke="#72bcf4"
-          strokeWidth={2.5}
-          fill="none"
-        />
-        <Rect
-          x={67}
-          y={top - 3}
-          width={206}
-          height={y - top + 12}
-          rx={6}
-          fill="#0d2043"
-          fillOpacity={0.46}
-          stroke="#12203b"
-          strokeWidth={4}
-        />
-        <Rect
-          x={70}
-          y={top}
-          width={w}
-          height={y - top + 6}
-          rx={3}
-          stroke="#93caff"
-          strokeWidth={3}
-          fill="url(#glassBoard)"
-        />
-        <Path
-          d={
-            "M74 " +
-            (top + 2) +
-            "h61l-51 " +
-            (y - top) +
-            "H74Z M163 " +
-            (top + 2) +
-            "h19l-60 " +
-            (y - top) +
-            "h-19Z"
-          }
-          fill="white"
-          opacity={0.12}
-        />
-        <Rect
-          x={77}
-          y={top + 7}
-          width={186}
-          height={y - top - 9}
-          stroke="#f7fcff"
-          strokeWidth={3}
-          fill="none"
-        />
-        <Rect
-          x={133}
-          y={y - 53}
-          width={74}
-          height={48}
-          stroke="#fff"
-          strokeWidth={4}
-          fill="#142a59"
-          fillOpacity={0.26}
-        />
-        {[84, 256].map((x) => (
-          <G key={x}>
-            <Circle cx={x} cy={top + 14} r={2.1} fill="#abccef" />
-            <Circle cx={x} cy={y - 10} r={2.1} fill="#abccef" />
-          </G>
-        ))}
-        <Rect x={68} y={y + 2} width={204} height={9} rx={2} fill="#0d2052" />
-        <Rect x={68} y={y + 2} width={204} height={5} rx={2} fill="#2363b9" />
-        <Path
-          d={"M68 " + (y + 2) + "H272"}
-          stroke="#6ebcff"
-          strokeWidth={1.4}
-        />
-        <Rect x={155} y={y - 12} width={30} height={16} rx={2} fill="#8d2920" />
-        <Rect x={158} y={y - 10} width={24} height={10} rx={1} fill="#fc6322" />
-      </G>
+      <Backboard height={height} />
     </Svg>
   );
 });
 
+// Seven-segment readouts stay crisp at small sizes and don't require a font download.
+const segments = [
+  "M2 0H10L11 1.3 9.5 2.7H2.5L1 1.3Z",
+  "M11.4 1.8L12.7 3V10L11.4 11.1 10 9.8V3.3Z",
+  "M11.4 12L12.7 13.4V20.4L11.4 21.8 10 20.4V13.5Z",
+  "M2.5 20.9H9.5L11 22.3 10 23.5H2L1 22.3Z",
+  "M.6 12L2 13.5V20.4L.6 21.8-.7 20.4V13.4Z",
+  "M.6 1.8L2 3.3V9.8L.6 11.1-.7 10V3Z",
+  "M2.3 10.4H9.7L11 11.6 9.7 13H2.3L1 11.6Z",
+];
+const digits = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111].map((mask) =>
+  segments.filter((_, i) => mask & (1 << i)).join(""),
+);
+function Readout({
+  value,
+  x,
+  title,
+  color,
+}: {
+  value: number;
+  x: number;
+  title: string;
+  color: string;
+}) {
+  const n = String(value).padStart(2, "0");
+  return (
+    <G x={x}>
+      <Label
+        y={15}
+        x={0}
+        textAnchor="middle"
+        fontFamily="Manrope_800ExtraBold"
+        fontSize={10}
+        letterSpacing={1.4}
+        fill="#fff6d9"
+      >
+        {title}
+      </Label>
+      <G
+        testID={"court-" + title.toLowerCase()}
+        transform={
+          "translate(0 20) scale(" + Math.min(1.05, 4 / n.length) + ")"
+        }
+      >
+        {Array.from(n, (digit, i) => (
+          <G key={i} x={(i - (n.length - 1) / 2) * 17 - 6}>
+            <Path d={digits[+digit]} fill={color} />
+          </G>
+        ))}
+      </G>
+    </G>
+  );
+}
+export const Scoreboard = memo(function Scoreboard({
+  height,
+  points,
+  streak,
+}: {
+  height: number;
+  points: number;
+  streak: number;
+}) {
+  const { scale, y } = scoreboardLayout(height);
+  return (
+    <Svg
+      width="100%"
+      height="100%"
+      viewBox={"0 0 340 " + height}
+      pointerEvents="none"
+    >
+      <G
+        transform={
+          "translate(170 " +
+          y +
+          ") scale(" +
+          Math.max(0.93, scale) +
+          " " +
+          scale +
+          ")"
+        }
+      >
+        <Rect
+          x={-90}
+          width={184}
+          y={6}
+          height={55}
+          rx={8}
+          fill="#7e342b"
+          opacity={0.62}
+        />
+        <Rect
+          testID="scoreboard"
+          x={-92}
+          width={184}
+          height={55}
+          rx={8}
+          fill="#182935"
+          stroke="#532c27"
+          strokeWidth={2}
+        />
+        <Rect
+          x={-89}
+          width={178}
+          y={1}
+          height={50}
+          rx={6}
+          fill="#213a44"
+          stroke="#45616b"
+          strokeWidth={2}
+        />
+        <Rect x={-82} width={164} y={4} height={45} rx={4} fill="#10212b" />
+        <Circle cx={-86} cy={27} r={1.7} fill="#769097" />
+        <Circle cx={86} cy={27} r={1.7} fill="#769097" />
+        <Path d="M0 10V43" stroke="#40535b" strokeWidth={1.5} />
+        <Readout x={-43} value={points} title="SCORE" color="#ffcb57" />
+        <Readout x={43} value={streak} title="STREAK" color="#81efcc" />
+      </G>
+    </Svg>
+  );
+});
 // Project seams on the front hemisphere as the ball spins backwards.
 function seams(angle: number) {
   const co = Math.cos(angle),
@@ -440,70 +412,52 @@ function seams(angle: number) {
   }
   return d;
 }
-const Leather = memo(function Leather() {
-  return (
-    <Defs>
-      <RadialGradient id="leather" cx="34%" cy="26%" r="76%">
-        <Stop offset="0" stopColor="#ffbc60" />
-        <Stop offset=".32" stopColor="#ff8b2d" />
-        <Stop offset=".65" stopColor="#ed5212" />
-        <Stop offset=".87" stopColor="#a82e12" />
-        <Stop offset="1" stopColor="#5d1a13" />
-      </RadialGradient>
-      <RadialGradient id="shadow">
-        <Stop offset="0" stopColor="#120815" stopOpacity={0.85} />
-        <Stop offset="1" stopColor="#120815" stopOpacity={0} />
-      </RadialGradient>
-      <Pattern
-        id="grip"
-        x={0}
-        y={0}
-        width={4.6}
-        height={4}
-        patternUnits="userSpaceOnUse"
-      >
-        <Circle cx={1.2} cy={1} r={0.85} fill="#610f09" />
-        <Circle cx={3.5} cy={3} r={0.85} fill="#610f09" />
-      </Pattern>
-    </Defs>
-  );
-});
 const Basketball = memo(function Basketball({ angle }: { angle: number }) {
-  const lines = seams(angle + 0.27);
+  const lines = seams(angle + 0.29);
   return (
-    <G rotation={-23}>
-      <Circle r={50} fill="url(#leather)" stroke="#602019" strokeWidth={1.25} />
-      <Circle r={49} fill="url(#grip)" opacity={0.25} />
+    <G>
+      <Circle r={50} fill="#ca421a" stroke="#542119" strokeWidth={3} />
       <Path
-        d={lines}
-        stroke="#ffb647"
-        opacity={0.57}
-        y={1}
-        strokeWidth={4.1}
-        fill="none"
+        d="M-49-3A49 49 0 0 1 47-14Q48 25 8 36Q-34 45-49-3Z"
+        fill="#fa7020"
       />
       <Path
-        d={lines}
-        stroke="#301815"
-        strokeWidth={3.4}
+        d="M-45-13A47 47 0 0 1 34-32Q16-9-11-1Q-31 5-45-13Z"
+        fill="#ff9930"
+      />
+      <G rotation={-22}>
+        <Path
+          d={lines}
+          stroke="#ffb74a"
+          transform="translate(0 1.3)"
+          strokeWidth={4.7}
+          fill="none"
+          opacity={0.45}
+        />
+        <Path
+          d={lines}
+          stroke="#53211b"
+          strokeWidth={3.8}
+          fill="none"
+          strokeLinecap="round"
+        />
+      </G>
+      <Path
+        d="M-44-15Q-39-32-20-41"
         fill="none"
+        stroke="#ffe694"
         strokeLinecap="round"
+        strokeWidth={3}
       />
-      <Path d={lines} stroke="#130f14" strokeWidth={1.4} fill="none" />
-      <Path
-        d="M-46 -17A49 49 0 0 1 43 -24"
-        fill="none"
-        stroke="#fff3c6"
-        strokeWidth={1.8}
-        opacity={0.8}
+      <Ellipse
+        cx={-17}
+        cy={-32}
+        rx={6}
+        ry={3.3}
+        fill="#ffe08a"
+        opacity={0.88}
       />
-      <Path
-        d="M-42 25A49 49 0 0 0 45 19"
-        fill="none"
-        stroke="#ff7927"
-        strokeWidth={1.8}
-        opacity={0.55}
-      />
+      <Circle r={49.6} stroke="#63241a" strokeWidth={2.5} fill="none" />
     </G>
   );
 });
@@ -516,60 +470,82 @@ const Net = memo(function Net({
   pull: number;
 }) {
   const side = front ? 1 : -1;
-  const width = 16 + pull * 4;
-  const length = 41 + pull * 13;
+  // Each row has half a knot's offset. Stretch the centre when the ball lands.
+  const rows = [
+    [rimSize, 0, 7],
+    [24 + pull * 4, 13 + pull * 3, 5],
+    [19 + pull * 6, 25 + pull * 9, 4],
+    [17 + pull * 3, 39 + pull * 15, 2.5],
+  ];
+  const knots = 5;
+  const knot = (row: number, n: number) => {
+    const [r, y, bow] = rows[row];
+    const f = (2 * (n + (row % 2) * 0.5)) / knots - 1;
+    return [r * f, y + side * bow * (1 - f * f)].join(" ");
+  };
   let mesh = "";
-  for (let j = 0; j <= 10; j++) {
-    const x = rimSize * Math.cos((Math.PI * j) / 10),
-      y = side * 7 * Math.sin((Math.PI * j) / 10);
-    for (const dir of [-1, 1]) {
-      const k = ((j + dir * 3) * Math.PI) / 10;
-      const dx = width * Math.cos(k);
-      mesh +=
-        "M" +
-        x +
-        " " +
-        y +
-        "Q" +
-        (0.28 * x + 0.65 * dx) +
-        " " +
-        length * 0.53 +
-        " " +
-        dx +
-        " " +
-        (length + side * 3 * Math.sin(k));
+  for (let j = 0; j < 3; j++) {
+    for (let i = 0; i < knots; i++) {
+      const mid = knot(j % 2 ? j : j + 1, i);
+      const outer = j % 2 ? j + 1 : j;
+      mesh += "M" + knot(outer, i) + "L" + mid + "L" + knot(outer, i + 1);
     }
   }
   const arc =
     "M" +
     -rimSize +
-    " 0C" +
-    -rimSize +
-    " " +
-    side * 9.5 +
-    " " +
+    " 0A" +
     rimSize +
-    " " +
-    side * 9.5 +
+    " 7 0 0 " +
+    (front ? 0 : 1) +
     " " +
     rimSize +
     " 0";
   return (
     <G>
+      {front && (
+        <Path
+          d={mesh}
+          stroke="#5d3933"
+          opacity={0.69}
+          strokeWidth={3.6}
+          strokeLinejoin="round"
+          fill="none"
+        />
+      )}
       <Path
         d={mesh}
-        stroke={front ? "#fff" : "#aacbe6"}
-        opacity={front ? 0.96 : 0.69}
-        strokeWidth={front ? 1.25 : 1}
+        stroke={front ? "#fffdee" : "#c6d9cc"}
+        opacity={front ? 1 : 0.8}
+        strokeWidth={front ? 2.1 : 1.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
         fill="none"
       />
-      <Path d={arc} stroke="#671d1b" strokeWidth={6.6} fill="none" />
-      <Path d={arc} stroke="#ff4c0d" strokeWidth={4.9} fill="none" />
-      <Path d={arc} stroke="#ffb24b" strokeWidth={1.55} y={-1.35} fill="none" />
+      <Path
+        d={arc}
+        stroke="#74211e"
+        strokeWidth={7.4}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <Path
+        d={arc}
+        stroke={front ? "#ff4124" : "#dc301e"}
+        strokeWidth={4.6}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <Path
+        d={arc}
+        stroke="#ffaf62"
+        strokeWidth={1.5}
+        transform="translate(0 -1.1)"
+        fill="none"
+      />
     </G>
   );
 });
-
 export type Aim = { dx: number; dy: number };
 export function Shot({
   b,
@@ -614,14 +590,13 @@ export function Shot({
       viewBox={"0 0 340 " + height}
       pointerEvents="none"
     >
-      <Leather />
       <Ellipse
-        cx={p.x}
-        cy={height - 36 - Math.min(1, b.z / rim.z) * (height * 0.36 - 36)}
-        rx={1.6 * p.r}
-        ry={0.37 * p.r}
-        fill="url(#shadow)"
-        opacity={active ? 0.46 : 1}
+        cx={p.x + 6}
+        cy={height - 39 - Math.min(1, b.z / rim.z) * (height * 0.35 - 39)}
+        rx={1.04 * p.r}
+        ry={0.27 * p.r}
+        fill="#0c4251"
+        opacity={active ? 0.19 : 0.42}
       />
       {!!ring && (
         <G opacity={1 - ring}>
@@ -656,7 +631,7 @@ export function Shot({
               key={i}
               cx={a.x}
               cy={a.y}
-              r={a.r * 0.66}
+              r={a.r * 0.24}
               fill={b.streak > 1 ? "#ff862e" : "#ffebba"}
               opacity={(0.22 * (i + 1)) / trail.length}
             />
@@ -673,7 +648,7 @@ export function Shot({
                 cx={x}
                 cy={p.y - d}
                 r={4 - i * 0.28}
-                stroke="#102854"
+                stroke="#124756"
                 strokeWidth={1.2}
                 fill="white"
                 opacity={0.9}

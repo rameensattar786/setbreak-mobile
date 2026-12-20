@@ -34,6 +34,35 @@ const assert = require("node:assert/strict");
     await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now() + 1200)));
     await snap("ready");
     const area = p.getByTestId("court");
+    async function checkScoreboard(score, streak) {
+      const panel = await p.getByTestId("scoreboard").boundingBox();
+      const hoop = await p.getByTestId("backboard").boundingBox();
+      assert.ok(
+        hoop.y - panel.y - panel.height > 6,
+        "scoreboard crowds backboard",
+      );
+      await p
+        .getByLabel("Score " + score + ", streak " + streak, { exact: true })
+        .waitFor();
+      for (const id of ["court-score", "court-streak"]) {
+        const digits = await p
+          .getByTestId(id)
+          .locator("path")
+          .evaluateAll((paths) =>
+            paths.map((p) => {
+              const { left, right } = p.getBoundingClientRect();
+              return { left, right };
+            }),
+          );
+        assert.ok(digits.length >= 2);
+        for (let i = 1; i < digits.length; i++)
+          assert.ok(
+            digits[i - 1].right < digits[i].left,
+            id + " digits overlap",
+          );
+      }
+    }
+    await checkScoreboard(0, 0);
     const box = await area.boundingBox();
     const start = [
       box.x + box.width / 2,
@@ -55,6 +84,7 @@ const assert = require("node:assert/strict");
     await snap("after");
 
     assert.equal((await state()).points, 3);
+    await checkScoreboard(3, 1);
     const deadline = (await demo()).rest.end;
     const cdp = await p.context().newCDPSession(p);
     const touch = (type, x, y) =>
@@ -95,6 +125,7 @@ const assert = require("node:assert/strict");
     await p.clock.runFor(1990);
     assert.equal((await state()).points, 7);
     assert.equal((await state()).streak, 2);
+    await checkScoreboard(7, 2);
     await press(p.getByLabel("Retry", { exact: true }));
     await p.clock.runFor(100);
     assert.equal((await state()).points, 0);
@@ -110,6 +141,8 @@ const assert = require("node:assert/strict");
       await p.clock.runFor(380);
       const bounds = await area.boundingBox();
       await snap("width-" + width);
+      const saved = await state();
+      await checkScoreboard(saved.points, saved.streak);
       assert.ok(
         bounds.y + bounds.height <= height,
         JSON.stringify({ width, height, bounds }),

@@ -3,6 +3,7 @@
 export const rim = { y: 3.05, z: 4.6, r: 0.265, tube: 0.018 };
 export const radius = 0.12,
   boardZ = 5,
+  boardHalfWidth = 0.7,
   gravity = 9.81;
 export const pixels = (z: number) => 360 / (1 + 0.43 * Math.max(0, z));
 export const hoopY = (height: number) => height * 0.347;
@@ -137,7 +138,7 @@ export function flight(b: Court, dt: number) {
         b.vz > 0 &&
         b.z >= boardZ - radius &&
         b.z <= boardZ + radius &&
-        Math.abs(b.x) < 0.91 &&
+        Math.abs(b.x) < boardHalfWidth + radius &&
         b.y > 2.9 &&
         b.y < 4.03
       ) {
