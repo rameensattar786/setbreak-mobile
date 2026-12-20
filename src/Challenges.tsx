@@ -1,4 +1,4 @@
-import { Platform, Pressable, View } from "react-native";
+import { Platform, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
 import { bodyBack } from "react-native-body-highlighter/dist/assets/bodyBack";
@@ -9,14 +9,10 @@ import {
   closeness,
   sequence,
   rotate,
-  targets,
-  marks,
   puzzle,
 } from "./puzzles";
 import { type Game, type Play } from "./games";
-import { B, Field, Row, T, Hint, Tag, c, styles } from "./ui";
-import words from "./dictionary.json";
-const valid = new Set(words.toUpperCase().split(" ").concat(targets));
+import { B, Field, T, Hint, Tag, c, styles } from "./ui";
 export function Challenges({
   p,
   g,
@@ -28,7 +24,6 @@ export function Challenges({
 }) {
   const q = p.q,
     i = q.round,
-    word = targets[i % targets.length],
     seq = sequence(i),
     [prompt, answer, b, d, reason, src] = quiz[i % quiz.length],
     food = foods[i % foods.length],
@@ -40,31 +35,7 @@ export function Challenges({
       p.score += points;
     });
   }
-  const over = !!q.feedback,
-    letters = g === "Letter Lift";
-  function key(k: string) {
-    act(() => {
-      if (q.won || q.guesses.length === 6) return;
-      if (k === "Enter") {
-        if (!valid.has(q.input)) {
-          q.feedback = "Enter a five-letter dictionary word.";
-          return;
-        }
-        q.guesses.push(q.input);
-        q.won = q.input === word;
-        q.input = "";
-        if (q.won) {
-          const gain = 8 - q.guesses.length - (q.hint ? 1 : 0);
-          p.score += gain;
-          q.feedback = "Solved   +" + gain;
-        } else if (q.guesses.length === 6)
-          q.feedback = "The word was " + word + ".";
-      } else {
-        q.feedback = "";
-        q.input = k === "⌫" ? q.input.slice(0, -1) : (q.input + k).slice(0, 5);
-      }
-    });
-  }
+  const over = !!q.feedback;
   return (
     <View style={{ gap: 10 }}>
       <Tag>
@@ -191,92 +162,14 @@ export function Challenges({
           </View>
         </>
       )}
-      {letters && (
-        <>
-          <Hint>Six guesses. ✓ exact ↔ misplaced – absent</Hint>
-          {[
-            ...q.guesses,
-            ...(q.won || q.guesses.length === 6
-              ? []
-              : [q.input.padEnd(5, " ")]),
-          ].map((v, n) => {
-            const results = n < q.guesses.length ? marks(word, v) : [];
-            return (
-              <Row key={n} style={{ gap: 5 }}>
-                {v.split("").map((x, k) => (
-                  <View
-                    key={k}
-                    style={{
-                      flex: 1,
-                      backgroundColor:
-                        results[k] === "✓"
-                          ? c.green
-                          : results[k] === "↔"
-                            ? "#805027"
-                            : c.tile,
-                      borderRadius: 11,
-                      alignItems: "center",
-                      paddingVertical: 6,
-                    }}
-                  >
-                    <T z={17}>
-                      {x} {results[k]}
-                    </T>
-                  </View>
-                ))}
-              </Row>
-            );
-          })}
-          {!q.won && q.guesses.length < 6 && (
-            <>
-              {["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"].map((line) => (
-                <Row key={line} style={{ gap: 3 }}>
-                  {line.split("").map((k) => (
-                    <Pressable
-                      key={k}
-                      accessibilityRole="button"
-                      onPress={() => key(k)}
-                      style={{
-                        flex: 1,
-                        minHeight: 44,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: c.card,
-                        borderRadius: 8,
-                      }}
-                    >
-                      <T>{k}</T>
-                    </Pressable>
-                  ))}
-                </Row>
-              ))}
-              <Row>
-                <B title="⌫" label="Delete" flex on={() => key("⌫")} />
-                <B title="Enter" flex kind="lime" on={() => key("Enter")} />
-              </Row>
-              {q.guesses.length >= 2 &&
-                (q.hint ? (
-                  <Tag>STARTS WITH {word[0]}</Tag>
-                ) : (
-                  <B
-                    title="First letter hint  ·  costs 1 point"
-                    on={() => act(() => (q.hint = true))}
-                  />
-                ))}
-            </>
-          )}
-        </>
-      )}
       {over && (
         <View style={styles.card}>
           <T>{q.feedback}</T>
-          {(!letters || q.won || q.guesses.length === 6) && (
-            <B
-              title="Next round"
-              kind="lime"
-              on={() => act(() => (p.q = { ...puzzle(), round: i + 1 }))}
-            />
-          )}
+          <B
+            title="Next round"
+            kind="lime"
+            on={() => act(() => (p.q = { ...puzzle(), round: i + 1 }))}
+          />
         </View>
       )}
     </View>

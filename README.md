@@ -34,6 +34,14 @@ Drag from anywhere on the board in the opposite direction of the shot. Pull fart
 
 **Tournament** uses the same 18 holes in order. Switch games or return to the log at any time. A later rest in the same workout resumes the shot and scorecard. With the course redesign, an old unfinished hole restarts at its new tee with its existing stroke count and completed scores intact.
 
+## Basketball Flick
+
+Swipe up from the ball toward the hoop. A short swipe falls short. A longer, faster swipe can bank off the backboard. Aim diagonally as the starting spot changes. A clean swish earns three points, a basket off the rim or glass earns two, and consecutive baskets add up to three bonus points per shot. The circular arrow resets the run and keeps your best score.
+
+## Letter Lift
+
+Guess a five-letter word in six tries. A check means the letter is in place, an arrow means it belongs elsewhere, and a dash marks an unused letter. The keyboard keeps the strongest clue for each letter. After two misses, you can spend one point to reveal the first letter. Use the on-screen keys or a physical keyboard on the web.
+
 ## Tower Stack
 
 During rest, tap **Tower Stack**. Tap anywhere on the board when the moving slab lines up with the tower. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and preserves the platform. Every third consecutive perfect drop earns five points and restores some lost width and depth.

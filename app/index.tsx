@@ -77,6 +77,7 @@ import { Island } from "../src/Island";
 import { Playfield } from "../src/Playfield";
 import { migrateCourse, relative } from "../src/golf";
 import { upgradeTower } from "../src/tower";
+import { upgradeCourt } from "../src/arcade";
 const tabs = ["Today", "Split", "Progress"] as const;
 type Page =
   | (typeof tabs)[number]
@@ -218,6 +219,8 @@ function Dashboard({ restart }: { restart: () => void }) {
       const state = read();
       const stack = state.games["Tower Stack"];
       if (stack) stack.stack = upgradeTower(stack.stack);
+      const hoops = state.games["Basketball Flick"];
+      if (hoops) hoops.court = upgradeCourt(hoops.court);
       recordSchedule(state, Date.now());
       for (const game of ["Mini Golf", "Tournament"] as const) {
         const ball = state.games[game]?.golf;
@@ -550,7 +553,11 @@ function Dashboard({ restart }: { restart: () => void }) {
       gameHasHeader =
         mode === "game" &&
         awake &&
-        (g === "Mini Golf" || g === "Tournament" || g === "Tower Stack") &&
+        (g === "Mini Golf" ||
+          g === "Tournament" ||
+          g === "Tower Stack" ||
+          g === "Basketball Flick" ||
+          g === "Letter Lift") &&
         !!s.games[g],
       origin = r.origin.split("-").map(Number),
       lastMove = a?.moves[origin[0]],

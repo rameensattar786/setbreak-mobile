@@ -12,7 +12,17 @@ import {
   targets,
 } from "../src/puzzles";
 import { games, retry, canPlay, launch } from "../src/games";
-import { basket, flight, flick } from "../src/arcade";
+import {
+  basket,
+  flight,
+  flick,
+  inFlight,
+  project,
+  rim,
+  handY,
+  hoopY,
+  upgradeCourt,
+} from "../src/arcade";
 import {
   tower,
   drop,
@@ -24,34 +34,87 @@ import {
   upgradeTower,
 } from "../src/tower";
 import { fresh, start, complete } from "../src/workout";
-test("basket scores once on descent, rebounding off a rim and backboard works", () => {
+test("a forward shot recedes, only scores once on descent, and resumes from a checkpoint", () => {
   const b = basket();
-  b.x = b.hoop;
-  b.y = 95;
-  b.vy = 180;
-  flight(b, 0.2);
-  assert.equal(b.points, 3);
-  assert.equal(b.streak, 1);
-  b.y = 95;
-  flight(b, 0.2);
-  assert.equal(b.points, 3);
-  const rim = basket();
-  rim.x = rim.hoop + 30;
-  rim.y = 102;
-  rim.vy = 160;
-  flight(rim, 0.05);
-  assert.ok(rim.vy < 0 && rim.contact);
-  const board = basket();
-  board.x = 231;
-  board.y = 70;
-  board.vx = 150;
-  flight(board, 0.06);
-  assert.ok(board.vx < 0);
-  const shot = basket();
-  flick(shot, 25, -135, 180);
-  assert.ok(shot.vy < 0 && shot.vx > 0);
-  flight(shot, 4);
-  assert.equal(shot.attempts, 1);
+  assert.equal(flick(b, 0, 12, 20), false);
+  assert.equal(flick(b, 0, -3, 20), false);
+  const hand = project(b, 500);
+  assert.equal(hand.y, handY(500));
+  assert.equal(hand.x, 170);
+  assert.ok(flick(b, 0, -150, 180));
+  assert.ok(b.vz > 0 && b.vy > 0);
+  assert.equal(flick(b, 200, -110, 80), false);
+  flight(b, 0.46);
+  assert.ok(project(b, 500).r < hand.r);
+  assert.ok(b.y > rim.y && b.vy > 0);
+  assert.equal(b.points, 0);
+  const restored = JSON.parse(JSON.stringify(b));
+  flight(restored, 0.68);
+  assert.ok(restored.scored && restored.vy < 0);
+  assert.equal(restored.points, 3);
+  assert.equal(restored.streak, 1);
+  flight(restored, 4);
+  assert.equal(restored.points, 3);
+  assert.equal(restored.made, 1);
+  assert.equal(restored.attempts, 1);
+  assert.equal(inFlight(restored), false);
+  assert.notEqual(project(restored, 500).x, hand.x);
+});
+test("short, off-centre and hard shots can miss, rebound or bank", () => {
+  const shot = (dx: number, rise: number, ms = 165) => {
+    const b = basket();
+    flick(b, dx, -rise, ms);
+    flight(b, 4);
+    return b;
+  };
+  assert.equal(shot(0, 45).last, "Short");
+  assert.equal(shot(60, 150).points, 0);
+  const iron = shot(12, 140);
+  assert.ok(iron.contact && !iron.bank);
+  assert.equal(iron.points, 0);
+  const bank = shot(0, 325);
+  assert.ok(bank.bank && bank.scored);
+  assert.equal(bank.points, 2);
+  assert.equal(shot(0, 90, 450).points, 0);
+  assert.equal(shot(0, 90, 80).points, 3);
+});
+test("flicks aimed at the visible hoop reach it from all spots on short and tall screens", () => {
+  for (const height of [342, 420, 545]) {
+    const b = basket();
+    for (let i = 0; i < 10; i++) {
+      const hand = project(b, height);
+      const dx = ((170 - hand.x) * 135) / (hand.y - hoopY(height));
+      flick(b, dx, -135, 155, height);
+      for (let j = 0; j < 130; j++) flight(b, 1 / 60);
+      assert.equal(b.streak, i + 1);
+      assert.equal(b.made, i + 1);
+      assert.equal(b.attempts, i + 1);
+    }
+    assert.equal(b.points, 54);
+    flick(b, 103, -127, 160, height);
+    flight(b, 4);
+    assert.equal(b.streak, 0);
+    assert.equal(b.points, 54);
+    const direct = basket();
+    flick(direct, 0, hoopY(height) - handY(height), 90, height);
+    flight(direct, 4);
+    assert.equal(direct.points, 3);
+  }
+});
+test("legacy basketball scores resume with a stationary ball", () => {
+  const b = upgradeCourt({
+    points: 27,
+    attempts: 9,
+    streak: 4,
+    scored: true,
+    vx: 0,
+    vy: 125,
+  });
+  assert.equal(b.points, 27);
+  assert.equal(b.streak, 4);
+  assert.equal(inFlight(b), false);
+  assert.equal(b.attempts, 10);
+  assert.equal(upgradeCourt(b), b);
 });
 test("a stack keeps the exact overlap and cuts along alternating axes", () => {
   const s = tower();

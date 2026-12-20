@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { B } from "./ui";
 import { Court } from "./Court";
 import { Challenges } from "./Challenges";
+import { LetterLift } from "./LetterLift";
 import { GolfCourse } from "./GolfCourse";
 import { TowerStack } from "./TowerStack";
 import { canPlay, retry, type Game } from "./games";
@@ -23,6 +24,8 @@ export function Playfield({
 }) {
   if (g === "Tower Stack")
     return <TowerStack s={s} save={save} endRest={endRest} />;
+  if (g === "Basketball Flick")
+    return <Court s={s} save={save} dragging={dragging} endRest={endRest} />;
   if (g === "Mini Golf" || g === "Tournament") {
     return (
       <GolfCourse
@@ -42,13 +45,11 @@ export function Playfield({
     s.best[g] = Math.max(s.best[g] ?? 0, p.score);
     save();
   }
+  if (g === "Letter Lift")
+    return <LetterLift p={p} act={act} endRest={endRest} />;
   return (
     <View style={{ gap: 10 }}>
-      {g === "Basketball Flick" ? (
-        <Court s={s} save={save} dragging={dragging} g={g} />
-      ) : (
-        <Challenges g={g} p={p} act={act} />
-      )}
+      <Challenges g={g} p={p} act={act} />
       <B kind="plain" title="Retry" on={() => act(() => retry(p, g))} />
     </View>
   );
