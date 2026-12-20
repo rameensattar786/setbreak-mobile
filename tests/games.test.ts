@@ -12,7 +12,17 @@ import {
   targets,
 } from "../src/puzzles";
 import { games, retry, canPlay, launch } from "../src/games";
-import { tower, drop, slide, basket, flight, flick } from "../src/arcade";
+import { basket, flight, flick } from "../src/arcade";
+import {
+  tower,
+  drop,
+  slide,
+  speed,
+  axis,
+  top,
+  base,
+  upgradeTower,
+} from "../src/tower";
 import { fresh, start, complete } from "../src/workout";
 test("basket scores once on descent, rebounding off a rim and backboard works", () => {
   const b = basket();
@@ -43,21 +53,83 @@ test("basket scores once on descent, rebounding off a rim and backboard works", 
   flight(shot, 4);
   assert.equal(shot.attempts, 1);
 });
-test("exact overlap, perfect drop, speed increase and complete miss", () => {
-  const t = tower();
-  slide(t, 0.5);
-  assert.ok(t.x > 0);
-  t.x = 50;
-  drop(t);
-  assert.equal(t.points, 2);
-  t.x = 92;
-  drop(t);
-  assert.deepEqual(t.blocks[2], { x: 92, w: 156 });
-  t.x = 144;
-  drop(t);
-  t.x = 0;
-  drop(t);
-  assert.ok(t.over);
+test("a stack keeps the exact overlap and cuts along alternating axes", () => {
+  const s = tower();
+  s.offset = 20;
+  const right = drop(s)!;
+  assert.deepEqual(right.offcut, { x: 50, z: -50, w: 20, d: 100 });
+  assert.deepEqual(top(s), { x: -30, z: -50, w: 80, d: 100 });
+  assert.equal(axis(s), "z");
+  s.offset = -25;
+  const back = drop(s)!;
+  assert.deepEqual(back.offcut, { x: -30, z: -75, w: 80, d: 25 });
+  assert.deepEqual(top(s), { x: -30, z: -50, w: 80, d: 75 });
+  assert.equal(s.points, 2);
+  s.offset = -80;
+  assert.ok(drop(s)?.missed);
+  assert.equal(s.level, 2);
+  const before = JSON.stringify(s);
+  slide(s, 10);
+  assert.equal(drop(s), undefined);
+  assert.equal(JSON.stringify(s), before);
+});
+test("perfect drops snap, grow trimmed floors in bounds, and award a bonus every third landing", () => {
+  const s = tower();
+  s.offset = -16;
+  drop(s);
+  s.offset = 12;
+  drop(s);
+  for (const offset of [5, 0, -4]) {
+    s.offset = offset;
+    const result = drop(s)!;
+    assert.ok(result.perfect && !result.offcut);
+    assert.equal(result.expanded, offset === -4);
+  }
+  assert.deepEqual(top(s), { x: -50, z: -44, w: 90, d: 94 });
+  assert.equal(s.points, 11);
+  for (let i = 0; i < 45; i++) {
+    s.offset = 0;
+    drop(s);
+  }
+  assert.equal(s.level, 50);
+  assert.equal(s.blocks.length, 20);
+  assert.deepEqual(top(s), base);
+  assert.equal(s.perfects, 48);
+  s.offset = 6;
+  drop(s);
+  assert.equal(s.combo, 0);
+});
+test("tower movement reflects across frame boundaries and speeds up with height", () => {
+  const a = tower(),
+    b = tower();
+  slide(a, 7.8);
+  for (let i = 0; i < 468; i++) slide(b, 1 / 60);
+  assert.ok(Math.abs(a.offset - b.offset) < 1e-7);
+  assert.equal(a.direction, b.direction);
+  a.offset = 0;
+  drop(a);
+  assert.ok(speed(a) > speed(b));
+  const resumed = JSON.parse(JSON.stringify(a));
+  slide(a, 0.25);
+  slide(resumed, 0.25);
+  assert.deepEqual(a, resumed);
+});
+test("original flat saves retain height, position and score after upgrade", () => {
+  const s = upgradeTower({
+    blocks: [
+      { x: 52, w: 196 },
+      { x: 101, w: 147 },
+    ],
+    x: 52,
+    direction: -1,
+    points: 1,
+    over: false,
+  });
+  assert.equal(s.level, 1);
+  assert.equal(s.points, 1);
+  assert.equal(s.offset, -25);
+  assert.deepEqual(top(s), { x: -25, z: -50, w: 75, d: 100 });
+  assert.equal(upgradeTower(s), s);
 });
 test("anatomy answer regions have paired or common SVG paths on the displayed side", () => {
   for (const [slug, , side] of muscles) {

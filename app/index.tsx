@@ -76,6 +76,7 @@ import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
 import { Playfield } from "../src/Playfield";
 import { migrateCourse, relative } from "../src/golf";
+import { upgradeTower } from "../src/tower";
 const tabs = ["Today", "Split", "Progress"] as const;
 type Page =
   | (typeof tabs)[number]
@@ -215,6 +216,8 @@ export default function App() {
 function Dashboard({ restart }: { restart: () => void }) {
   const [s] = useState(() => {
       const state = read();
+      const stack = state.games["Tower Stack"];
+      if (stack) stack.stack = upgradeTower(stack.stack);
       recordSchedule(state, Date.now());
       for (const game of ["Mini Golf", "Tournament"] as const) {
         const ball = state.games[game]?.golf;
@@ -544,10 +547,10 @@ function Dashboard({ restart }: { restart: () => void }) {
     const g = r.game,
       remain = (left ?? 0) / 1000,
       mode = r.mode,
-      playingGolf =
+      gameHasHeader =
         mode === "game" &&
         awake &&
-        (g === "Mini Golf" || g === "Tournament") &&
+        (g === "Mini Golf" || g === "Tournament" || g === "Tower Stack") &&
         !!s.games[g],
       origin = r.origin.split("-").map(Number),
       lastMove = a?.moves[origin[0]],
@@ -558,7 +561,7 @@ function Dashboard({ restart }: { restart: () => void }) {
         : "";
     return (
       <>
-        {!playingGolf && (
+        {!gameHasHeader && (
           <Row style={st.between}>
             <T z={26}>{mode === "game" ? g : "Rest break"}</T>
             <B kind="dim" title="End rest" on={endRest} />
@@ -634,6 +637,8 @@ function Dashboard({ restart }: { restart: () => void }) {
                 >
                   {i < 2 ? (
                     <Flag size={18} color={c.lime} />
+                  ) : x === "Tower Stack" ? (
+                    <Layers size={18} color={c.lime} />
                   ) : (
                     <Tag>0{i + 1}</Tag>
                   )}

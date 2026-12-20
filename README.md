@@ -34,6 +34,12 @@ Drag from anywhere on the board in the opposite direction of the shot. Pull fart
 
 **Tournament** uses the same 18 holes in order. Switch games or return to the log at any time. A later rest in the same workout resumes the shot and scorecard. With the course redesign, an old unfinished hole restarts at its new tee with its existing stroke count and completed scores intact.
 
+## Tower Stack
+
+During rest, tap **Tower Stack**. Tap anywhere on the board when the moving slab lines up with the tower. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and preserves the platform. Every third consecutive perfect drop earns five points and restores some lost width and depth.
+
+A miss ends the run. **Play again** starts a new tower and keeps your high score. Pause, restart or switch games without changing your rest deadline. Run `npm run test:stack` against the web app to check touch timing, scoring, transitions and expiry.
+
 ## Local development
 
 Use Node 24 LTS with npm. A Mac with Xcode, command-line tools, CocoaPods and signing for a physical iPhone is required for iOS. For Android install Android Studio with SDK platform 36, platform-tools, a compatible emulator or USB debug device, and JDK 17. Configure ANDROID_HOME, JAVA_HOME and PATH. Follow the [Expo local environment setup](https://docs.expo.dev/get-started/set-up-your-environment/).

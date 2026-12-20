@@ -70,37 +70,3 @@ export function flight(b: Court, dt: number) {
     }
   }
 }
-export const tower = () => ({
-  blocks: [{ x: 52, w: 196 }],
-  x: 0,
-  direction: 1,
-  over: false,
-  perfect: false,
-  points: 0,
-});
-export type Stack = ReturnType<typeof tower>;
-export function slide(t: Stack, dt: number) {
-  if (t.over) return;
-  const right = 300 - t.blocks[t.blocks.length - 1].w;
-  t.x += t.direction * dt * Math.min(320, 80 + t.blocks.length * 9);
-  if (t.x >= right || t.x <= 0) {
-    t.x = Math.min(right, Math.max(0, t.x));
-    t.direction *= -1;
-  }
-}
-export function drop(t: Stack) {
-  if (t.over) return;
-  const top = t.blocks[t.blocks.length - 1];
-  t.perfect = Math.abs(top.x - t.x) <= 4;
-  if (t.perfect) t.x = top.x;
-  const x = Math.max(t.x, top.x),
-    w = Math.min(top.x + top.w, t.x + top.w) - x;
-  if (w <= 0) {
-    t.over = true;
-    return;
-  }
-  t.blocks.push({ x, w });
-  t.points += t.perfect ? 2 : 1;
-  t.x = t.direction > 0 ? 300 - w : 0;
-  t.direction *= -1;
-}

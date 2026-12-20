@@ -1,5 +1,6 @@
 import { tee, type Golf } from "./golf";
-import { basket, tower } from "./arcade";
+import { basket } from "./arcade";
+import { tower } from "./tower";
 import { puzzle } from "./puzzles";
 import type { State, Rest } from "./workout";
 export const games = [

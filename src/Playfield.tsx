@@ -4,6 +4,7 @@ import { B } from "./ui";
 import { Court } from "./Court";
 import { Challenges } from "./Challenges";
 import { GolfCourse } from "./GolfCourse";
+import { TowerStack } from "./TowerStack";
 import { canPlay, retry, type Game } from "./games";
 import type { State } from "./workout";
 
@@ -20,6 +21,8 @@ export function Playfield({
   dragging: (v: boolean) => void;
   endRest: () => void;
 }) {
+  if (g === "Tower Stack")
+    return <TowerStack s={s} save={save} endRest={endRest} />;
   if (g === "Mini Golf" || g === "Tournament") {
     return (
       <GolfCourse
@@ -41,7 +44,7 @@ export function Playfield({
   }
   return (
     <View style={{ gap: 10 }}>
-      {g === "Tower Stack" || g === "Basketball Flick" ? (
+      {g === "Basketball Flick" ? (
         <Court s={s} save={save} dragging={dragging} g={g} />
       ) : (
         <Challenges g={g} p={p} act={act} />
