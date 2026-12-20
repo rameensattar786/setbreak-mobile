@@ -16,6 +16,14 @@ To start a workout from scratch, use **My workouts** or the native app.
 4. Tap a checked set to edit it or undo. Choose **Finish** and **Save workout**. Start another workout to see the previous values. Suggestions require explicit completion.
 5. Use **Progress** for dated workouts and individual lift charts. In **Today** settings, turn games off for timer-only rests, change the unit between sessions or choose a game to launch automatically.
 
+## Mini Golf
+
+Drag from anywhere on the board in the opposite direction of the shot. Pull farther for more power. The dots preview the first part of the path, including rebounds. Bring your finger back to where you started to cancel. A ball moving too fast can skip over the cup.
+
+**Choose hole** opens three regions with six holes each and shows your lowest stroke counts. **Retry hole** starts that hole over. To try **07 · Twin Gates**, pull straight down to about 66% and release. Red bumpers kick the ball back, sand slows it down and water costs the shot. Arrows give a directional boost, purple rings teleport the ball and rotating blades deflect it. Touch the board to hold the blade angle while aiming. It turns again on release.
+
+**Tournament** uses the same 18 holes in order. Switch games or return to the log at any time. A later rest in the same workout resumes the shot and scorecard. With the course redesign, an old unfinished hole restarts at its new tee with its existing stroke count and completed scores intact.
+
 ## Local development
 
 Use Node 24 LTS with npm. A Mac with Xcode, command-line tools, CocoaPods and signing for a physical iPhone is required for iOS. For Android install Android Studio with SDK platform 36, platform-tools, a compatible emulator or USB debug device, and JDK 17. Configure ANDROID_HOME, JAVA_HOME and PATH. Follow the [Expo local environment setup](https://docs.expo.dev/get-started/set-up-your-environment/).

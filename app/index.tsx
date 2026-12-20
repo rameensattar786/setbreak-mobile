@@ -72,7 +72,7 @@ import { read, write } from "../src/storage";
 import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
 import { Playfield } from "../src/Playfield";
-import { relative } from "../src/golf";
+import { migrateCourse, relative } from "../src/golf";
 const tabs = ["Today", "Split", "Progress"] as const;
 type Page =
   | (typeof tabs)[number]
@@ -152,6 +152,10 @@ function Choice({
 export default function App() {
   const [s] = useState(() => {
       const state = read();
+      for (const game of ["Mini Golf", "Tournament"] as const) {
+        const ball = state.games[game]?.golf;
+        if (ball) migrateCourse(ball);
+      }
       if (state.active && state.games.Tournament)
         state.active.course = state.games.Tournament;
       return state;
@@ -444,6 +448,11 @@ export default function App() {
     const g = r.game,
       remain = (left ?? 0) / 1000,
       mode = r.mode,
+      playingGolf =
+        mode === "game" &&
+        awake &&
+        (g === "Mini Golf" || g === "Tournament") &&
+        !!s.games[g],
       origin = r.origin.split("-").map(Number),
       lastMove = a?.moves[origin[0]],
       entry = lastMove?.rows[origin[1]];
@@ -453,16 +462,19 @@ export default function App() {
         : "";
     return (
       <>
-        <Row style={st.between}>
-          <T z={26}>{mode === "game" ? g : "Rest break"}</T>
-          <B kind="dim" title="End rest" on={endRest} />
-        </Row>
+        {!playingGolf && (
+          <Row style={st.between}>
+            <T z={26}>{mode === "game" ? g : "Rest break"}</T>
+            <B kind="dim" title="End rest" on={endRest} />
+          </Row>
+        )}
         {mode === "game" && g && awake && s.games[g] ? (
           <Playfield
             key={g + r.end}
             s={s}
             save={save}
             dragging={setDragging}
+            endRest={endRest}
             g={g}
           />
         ) : mode === "timer" ? (

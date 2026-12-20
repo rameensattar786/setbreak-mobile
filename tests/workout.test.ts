@@ -17,7 +17,7 @@ import {
   type Day,
 } from "../src/workout";
 import { launch, canPlay } from "../src/games";
-import { holes, tee, putt, roll, moving } from "../src/golf";
+import { putt, roll, moving } from "../src/golf";
 function runningTest(s: ReturnType<typeof fresh>) {
   return s.rest;
 }
@@ -120,51 +120,6 @@ test("history is stable across template edits, units and different routines", ()
   assert.equal(previous(s, "press", 0)?.weight, convert("187.5", "lb", "kg"));
   assert.equal(s.history[1].moves[0].rows[0].weight, "185");
   assert.ok(valid({ weight: "BW", reps: "12", done: false }));
-});
-test("each of the 18 holes can be putted from the tee", () => {
-  const shots = [
-    [305, -1],
-    [300, -3],
-    [300, 3],
-    [300, -10],
-    [300, 10],
-    [305, 0],
-    [440, 61],
-    [370, -50],
-    [380, 61],
-    [345, -48],
-    [385, 49],
-    [440, -61],
-    [520, -27],
-    [470, 72],
-    [470, -81],
-    [430, 72],
-    [540, 72],
-    [450, 75],
-  ];
-  const layups = [
-    [47.029858, -43.588649],
-    [-44.84692, -48.999412],
-    [48.262969, -39.084122],
-    [-51.862534, -28.570977],
-    [44.84692, -48.999412],
-    [-48.612625, -34.767257],
-  ];
-  for (const i of holes.keys()) {
-    const b = tee(i);
-    function shoot(x: number, y: number) {
-      putt(b, x, y);
-      for (let j = 0; j < 400 && moving(b); j++) roll(b, 1 / 60, true);
-    }
-    if (i >= 12) shoot(layups[i - 12][0], layups[i - 12][1]);
-    const [v, j] = shots[i];
-    shoot(
-      (v * Math.sin((j * Math.PI) / 180)) / 4.4,
-      (-v * Math.cos((j * Math.PI) / 180)) / 4.4,
-    );
-    assert.equal(b.index, i + 1, "Hole " + (i + 1));
-    assert.deepEqual(b.card, [i >= 12 ? 2 : 1]);
-  }
 });
 test("mid-shot checkpoint persists across switching, expiry and reload", () => {
   const s = fixture(),

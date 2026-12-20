@@ -73,7 +73,55 @@ const assert = require("node:assert/strict");
     await p.mouse.move(155, 540, { steps: 10 });
     await p.mouse.up();
     await snap("putt");
-    await check(/1 STROKES|HOLE 2/);
+    await check(/1 STROKE|HOLE 02/);
+    await tap("Choose hole");
+    await tap("07");
+    await check("Twin Gates");
+    // An invisible rectangle used to bounce shots on hole 7. Check the
+    // actual SVG coordinates and follow a touch putt through the opening.
+    for (const [index, expected] of [
+      [46, 139, 126, 169, 16],
+      [214, 169, 294, 139, 16],
+    ].entries()) {
+      const rail = p.getByTestId("rail-" + index);
+      assert.ok(await rail.isVisible());
+      assert.deepEqual(
+        await rail.evaluate((el) =>
+          ["x1", "y1", "x2", "y2", "stroke-width"].map((key) =>
+            Number(el.getAttribute(key)),
+          ),
+        ),
+        expected,
+      );
+    }
+    const board = await p.getByTestId("golf-board").boundingBox();
+    const touch = await p.context().newCDPSession(p);
+    const point = (y) => [
+      { x: board.x + board.width / 2, y: board.y + (board.width * y) / 340 },
+    ];
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: point(160),
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: point(239),
+    });
+    await check("66%");
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await check("Warp Bay");
+    await check("Hole in one!");
+    await tap("Choose hole");
+    await p.getByLabel("Play hole 7, Twin Gates, best 1").waitFor();
+    await tap("03");
+    await check("Pinball Pines");
+    const rotor = p.getByTestId("windmill");
+    const firstAngle = await rotor.getAttribute("x1");
+    await p.waitForTimeout(250);
+    assert.notEqual(await rotor.getAttribute("x1"), firstAngle);
     await tap("Games");
     for (const [title, action] of [
       ["Tournament", "Card  0"],

@@ -17,10 +17,15 @@ export type Game = (typeof games)[number];
 export type Play = {
   score: number;
   golf: Golf;
+  golfBests?: number[];
   court: ReturnType<typeof basket>;
   stack: ReturnType<typeof tower>;
   q: ReturnType<typeof puzzle>;
 };
+export function recordHole(play: Play, index: number, strokes: number) {
+  const bests = (play.golfBests ??= []);
+  bests[index] = Math.min(bests[index] ?? Infinity, strokes);
+}
 export function createPlay(): Play {
   return {
     score: 0,
@@ -62,5 +67,5 @@ export function retry(p: Play, g: Game) {
     index = p.golf.index;
   Object.assign(p, createPlay());
   p.q.round = round;
-  p.golf.index = index;
+  p.golf = tee(index);
 }
