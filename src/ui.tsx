@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, createContext, useContext } from "react";
 import {
   Animated,
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -37,7 +38,7 @@ export function Rise({ children, ...props }: ViewProps) {
       damping: 23,
       stiffness: 320,
       mass: 0.8,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== "web",
     });
     a.start();
     return () => a.stop();

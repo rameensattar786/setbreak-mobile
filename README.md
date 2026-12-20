@@ -4,6 +4,12 @@ An offline, portrait React Native lifting log with optional games during rest. E
 
 ## Try it
 
+For an instant demo, run `npm run web -- --localhost --port 8093` after installation and open the [phone preview](http://localhost:8093/phone.html). On a wide desktop you can also choose **Phone preview** in the development app. Tap the glass island above Bench press, then choose **Complete set 1** and **Mini Golf**. Switch screen sizes mid-rest to try the same session on smaller and larger displays.
+
+**Demo workout** uses temporary data in the current browser tab. **Restart demo** clears only that example. **My workouts** uses your normal browser history on the same origin. The preview simulates screen sizes and safe areas. Use a native build to test device keyboards, haptics, notifications, external media controls and [Apple Liquid Glass](https://docs.expo.dev/versions/v55.0.0/sdk/glass-effect/). The web island uses blur and highlights. Reduce Motion and Reduce Transparency are available in Settings.
+
+To start a workout from scratch, use **My workouts** or the native app.
+
 1. Choose **Plan workout**, name the session, then add Bench press. The default three sets are enough to try the flow. Choose **Done** and **Start workout**.
 2. Enter a weight and reps or choose **Bodyweight**. Tap **Complete set 1**. Rest starts immediately. Select **Mini Golf**, pull back anywhere on the course and release. Tap the top island to expand it.
 3. Use **End rest** for a short demo. To test expiry, wait the full 2½ minutes. The log returns with set 2 ready. A single extension can use only the time left before the original deadline plus 30 seconds.
@@ -36,7 +42,7 @@ npx expo export --platform ios --output-dir dist/ios
 npx expo export --platform android --output-dir dist/android
 ```
 
-For end-to-end tests install Google Chrome, run `npm run web -- --port 8081` and use `npm run test:web` in another terminal. Set TEST_URL if Metro uses a different port. The script launches an isolated browser, controls its clock, and writes screenshots to ignored `.tmp/`. Test workouts are created only in the temporary context. See [device verification and limitations](docs/verification.md).
+For end-to-end tests install Google Chrome, run `npm run web -- --port 8081` and use `npm run test:web` and `npm run test:phone` in another terminal. Set TEST_URL if Metro uses a different port. Both suites launch isolated browsers and write screenshots to ignored `.tmp/`. The phone tests cover interrupted transitions, four viewport presets, timer continuity and demo isolation. See [device verification and limitations](docs/verification.md).
 
 ## How state works
 

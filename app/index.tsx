@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Settings2,
+  Smartphone,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -1396,7 +1397,7 @@ export default function App() {
                   : 1
               }
               open={open}
-              toggle={() => expand(!open)}
+              toggle={() => expand((value) => !value)}
             />
           )}
           {!!error && <B title={error} kind="hot" on={() => setError("")} />}
@@ -1466,6 +1467,16 @@ export default function App() {
             </Row>
           )}
         </KeyboardAvoidingView>
+        {__DEV__ && Platform.OS === "web" && width >= 860 && (
+          <View style={{ position: "absolute", right: 18, top: 18 }}>
+            <B
+              title="Phone preview"
+              kind="card"
+              icon={<Smartphone {...muted} />}
+              on={() => window.location.assign("/phone.html")}
+            />
+          </View>
+        )}
       </SafeAreaView>
     </motion.Provider>
   );
