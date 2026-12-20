@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Pressable, useWindowDimensions } from "react-native";
+import { View, Pressable } from "react-native";
+import { useViewport } from "./viewport";
 import Svg, { Path, Circle, Rect } from "react-native-svg";
 import { drop, flick, flight, slide } from "./arcade";
 import { canPlay, type Game } from "./games";
@@ -23,7 +24,7 @@ export function Court({
     stack = g === "Tower Stack";
   const [, draw] = useState(0),
     origin = useRef([0, 0, 0]),
-    { width, height } = useWindowDimensions();
+    { width, height, zoom } = useViewport();
   const scale = Math.min(
     1.1,
     (width - 44) / 300,
@@ -146,8 +147,8 @@ export function Court({
               const [x, y, start] = origin.current;
               flick(
                 b,
-                (e.nativeEvent.pageX - x) / scale,
-                (e.nativeEvent.pageY - y) / scale,
+                (e.nativeEvent.pageX - x) / (scale * zoom),
+                (e.nativeEvent.pageY - y) / (scale * zoom),
                 Date.now() - start,
               );
               saveScore();

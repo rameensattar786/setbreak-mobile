@@ -45,7 +45,7 @@ function example(): State {
 export function read(): State {
   const raw = (demo ? sessionStorage : localStorage).getItem(key);
   if (raw) return JSON.parse(raw);
-  if (__DEV__ && demo) {
+  if (demo) {
     const s = example();
     write(s);
     return s;

@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Setbreak · Phone preview</title>
+    <link rel="icon" href="/setbreak.png" />
+    <link rel="stylesheet" href="/device.css" />
     <style>
       :root {
         color-scheme: dark;
@@ -95,109 +97,6 @@
           #101216 88%
         );
         overflow: hidden;
-      }
-      #device {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        transform-origin: center center;
-        padding: 10px;
-        opacity: 0;
-        border-radius: calc(var(--r) + 10px);
-        background: #090a0c;
-        border: 1px solid #646870;
-        box-shadow:
-          inset 0 0 0 2px #35383e,
-          inset 0 0 0 4px #15161b,
-          0 22px 46px #0008;
-      }
-      #device::before,
-      #device::after {
-        content: "";
-        position: absolute;
-        top: 22%;
-        height: 58px;
-        width: 3px;
-        background: #545961;
-        border-radius: 2px;
-        left: -3px;
-        box-shadow: 0 74px #545961;
-      }
-      #device::after {
-        height: 88px;
-        top: 30%;
-        left: auto;
-        right: -3px;
-        box-shadow: none;
-      }
-      #screen {
-        background: var(--canvas);
-        overflow: hidden;
-        border-radius: var(--r);
-        display: flex;
-        flex-direction: column;
-      }
-      #status {
-        box-sizing: border-box;
-        display: flex;
-        position: relative;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0 29px;
-        font-size: 16px;
-        font-weight: 650;
-      }
-      #status time {
-        text-align: center;
-        min-width: 54px;
-        font-variant-numeric: tabular-nums;
-      }
-      #camera {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        height: 34px;
-        width: 119px;
-        background: #000;
-        border-radius: 26px;
-      }
-      #camera::after {
-        content: "";
-        position: absolute;
-        right: 11px;
-        top: 11px;
-        width: 12px;
-        height: 12px;
-        border-radius: 100%;
-        background: radial-gradient(circle at 60% 35%, #192641, #07090f 60%);
-      }
-      .pixel #camera {
-        height: 22px;
-        width: 22px;
-      }
-      .pixel #camera::after {
-        right: 5px;
-        top: 5px;
-      }
-      .se #camera,
-      .se #home {
-        display: none;
-      }
-      .se #status {
-        font-size: 13px;
-        padding: 0 9px;
-      }
-      #home {
-        display: grid;
-        place-items: center;
-      }
-      #home::after {
-        content: "";
-        width: 124px;
-        border-radius: 5px;
-        background: #e8eaef;
-        height: 5px;
       }
       iframe {
         color-scheme: light;
@@ -323,39 +222,12 @@
     <main>
       <div id="device">
         <div id="screen">
-          <div id="status" aria-hidden="true">
-            <time></time>
-            <div id="camera"></div>
-            <svg width="69" height="15" viewBox="0 0 69 15" fill="currentColor">
-              <rect x="0" y="9" width="3" height="5" rx="1" />
-              <rect x="4.5" y="6" width="3" height="8" rx="1" />
-              <rect x="9" y="3" width="3" height="11" rx="1" />
-              <rect x="13.5" y="1" width="3" height="13" rx="1" />
-              <path
-                d="M22 5Q30 .1 38 5M25 8Q30 5 35 8M28 11Q30 10 32 11"
-                stroke="currentColor"
-                stroke-width="2.3"
-                fill="none"
-              />
-              <rect
-                x="43"
-                y="2"
-                width="23"
-                height="11"
-                rx="3"
-                stroke="currentColor"
-                fill="none"
-              />
-              <rect x="44.8" y="3.8" width="19.4" height="7.4" rx="1.5" />
-              <path d="M67.5 5v5q3-2.5 0-5" />
-            </svg>
-          </div>
           <iframe title="Setbreak workout" id="app"></iframe>
-          <div id="home" aria-hidden="true"></div>
         </div>
       </div>
     </main>
     <footer><output id="size"></output><span id="note"></span></footer>
+    <script src="/device.js"></script>
     <script>
       const el = (id) => document.getElementById(id);
       const sizes = {
@@ -395,15 +267,7 @@
           : "Web preview · Changes save to this browser.";
         app.src = demo ? "/?session=demo" : "/";
       }
-      function clock() {
-        document.querySelector("time").textContent = new Date()
-          .toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit",
-            hourCycle: "h12",
-          })
-          .replace(/\s*(am|pm)$/i, "");
-      }
+
       preset.addEventListener("change", fit);
       mode.addEventListener("change", load);
       el("reset").addEventListener("click", () => {
@@ -422,8 +286,6 @@
         app.src = "about:blank";
       });
       new ResizeObserver(fit).observe(stage);
-      clock();
-      setInterval(clock, 10000);
       fit();
       load();
     </script>

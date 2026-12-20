@@ -1,10 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import {
-  View,
-  Pressable,
-  useWindowDimensions,
-  type GestureResponderEvent,
-} from "react-native";
+import { View, Pressable, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line, Path, G } from "react-native-svg";
 import {
   Map as MapIcon,
@@ -29,6 +24,7 @@ import {
 import { Landscape, GolfBall } from "./GolfScene";
 import { canPlay, recordHole } from "./games";
 import { buzz } from "./feedback";
+import { useViewport } from "./viewport";
 import type { State } from "./workout";
 
 type Point = { x: number; y: number };
@@ -203,7 +199,7 @@ function CourseList({
   tournament: boolean;
   select: (n: number) => void;
 }) {
-  const compact = useWindowDimensions().width < 350;
+  const compact = useViewport().width < 350;
   return (
     <Rise style={{ gap: 13 }}>
       {worlds.map((name, w) => (
@@ -310,7 +306,7 @@ export function GolfCourse({
   dragging: (v: boolean) => void;
   endRest: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height, zoom } = useViewport();
   const scale = Math.min(
     1.27,
     (width - 36) / W,
@@ -444,8 +440,8 @@ export function GolfCourse({
       cancel();
       return;
     }
-    const dx = (start.x - e.nativeEvent.pageX) / scale,
-      dy = (start.y - e.nativeEvent.pageY) / scale;
+    const dx = (start.x - e.nativeEvent.pageX) / (scale * zoom),
+      dy = (start.y - e.nativeEvent.pageY) / (scale * zoom);
     if (!fire) {
       setAim({ x: dx, y: dy });
       return;

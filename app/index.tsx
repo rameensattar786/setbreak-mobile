@@ -8,12 +8,11 @@ import {
   Pressable,
   ScrollView,
   View,
-  useWindowDimensions,
 } from "react-native";
+import { useViewport } from "../src/viewport";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Settings2,
-  Smartphone,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -207,7 +206,7 @@ export default function App() {
     offer = allowance(r, clock);
   const inLog = page === "Workout",
     onRest = !!live && live.mode !== "log" && inLog;
-  const { fontScale, width } = useWindowDimensions();
+  const { fontScale, width } = useViewport();
   const reconcileNow = useCallback(() => {
     const now = Date.now(),
       res = reconcile(s, now);
@@ -1479,16 +1478,6 @@ export default function App() {
             </Row>
           )}
         </KeyboardAvoidingView>
-        {__DEV__ && Platform.OS === "web" && width >= 860 && (
-          <View style={{ position: "absolute", right: 18, top: 18 }}>
-            <B
-              title="Phone preview"
-              kind="card"
-              icon={<Smartphone {...muted} />}
-              on={() => window.location.assign("/phone.html")}
-            />
-          </View>
-        )}
       </SafeAreaView>
     </motion.Provider>
   );
