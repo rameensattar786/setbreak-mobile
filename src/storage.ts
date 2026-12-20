@@ -1,5 +1,13 @@
 import { openDatabaseSync } from "expo-sqlite";
 import { fresh, type State } from "./workout";
+export const isDemo = false;
+export function reset() {
+  db.runSync("DELETE FROM snapshot WHERE id=1");
+}
+export function watchReset(_restart: () => void) {
+  // The native app owns a single copy of this database.
+  return undefined;
+}
 const db = openDatabaseSync("lifting.db");
 db.execSync("PRAGMA journal_mode=WAL");
 if (

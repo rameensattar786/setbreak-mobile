@@ -1,9 +1,25 @@
 import { fresh, start, type State } from "./workout";
 
-const demo =
+export const isDemo =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("session") === "demo";
-const key = demo ? "setbreak.demo.v1" : "setbreak.v1";
+const key = isDemo ? "setbreak.demo.v1" : "setbreak.v1";
+
+export function reset() {
+  // An absent demo key seeds the example again, so explicitly store a blank demo.
+  if (isDemo) write(fresh());
+  else localStorage.removeItem(key);
+}
+export function watchReset(restart: () => void) {
+  if (isDemo) return;
+  // Drop in-memory workouts in other tabs before they can save stale data.
+  const changed = (e: StorageEvent) => {
+    if (e.storageArea === localStorage && e.key === key && e.newValue === null)
+      restart();
+  };
+  window.addEventListener("storage", changed);
+  return () => window.removeEventListener("storage", changed);
+}
 
 // The isolated phone preview is opt-in. Refreshes retain its workout within
 // this tab only. No fixture or reset ever touches the regular workout store.
@@ -43,9 +59,9 @@ function example(): State {
   return s;
 }
 export function read(): State {
-  const raw = (demo ? sessionStorage : localStorage).getItem(key);
+  const raw = (isDemo ? sessionStorage : localStorage).getItem(key);
   if (raw) return JSON.parse(raw);
-  if (demo) {
+  if (isDemo) {
     const s = example();
     write(s);
     return s;
@@ -53,5 +69,5 @@ export function read(): State {
   return fresh();
 }
 export function write(s: State) {
-  (demo ? sessionStorage : localStorage).setItem(key, JSON.stringify(s));
+  (isDemo ? sessionStorage : localStorage).setItem(key, JSON.stringify(s));
 }

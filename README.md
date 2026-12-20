@@ -18,6 +18,14 @@ To start a workout from scratch, use **My workouts** or the native app.
 4. Tap a checked set to edit it or undo. Choose **Finish** and **Save workout**. Start another workout to see the previous values. Suggestions require explicit completion.
 5. Use **Progress** for dated workouts and individual lift charts. In **Today** settings, turn games off for timer-only rests, change the unit between sessions or choose a game to launch automatically.
 
+## Workout streak and reset
+
+Today and the workout summary show your streak. Each local calendar day with a saved workout adds one, even if you save several sessions. A workout needs at least one logged set. Rest days leave the streak intact. A training day with no saved workout breaks the streak at local midnight, including while Setbreak is closed.
+
+Setbreak uses your weekly split for workouts saved before streak tracking was added. Future split edits apply from the date you make them.
+
+**Settings → Reset everything → Erase all data** clears this browser or device's plan, exercises, workouts, active timer, streak, game progress and settings. The demo has separate storage. Resetting the demo leaves your own log alone.
+
 ## Mini Golf
 
 Drag from anywhere on the board in the opposite direction of the shot. Pull farther for more power. The dots preview the first part of the path, including rebounds. Bring your finger back to where you started to cancel. A ball moving too fast can skip over the cup.

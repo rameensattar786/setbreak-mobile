@@ -75,6 +75,7 @@ export type Session = {
   title: string;
   start: number;
   end?: number;
+  finishedDay?: number;
   unit: Unit;
   moves: Move[];
   course?: Play;
@@ -93,6 +94,7 @@ export type Rest = {
 };
 export type State = {
   plan: Day[];
+  schedules?: { from: number; training: boolean[] }[];
   custom: string[];
   active?: Session;
   history: Session[];
@@ -112,6 +114,60 @@ export type State = {
   last?: Game;
   best: Partial<Record<Game, number>>;
 };
+
+// Local calendar dates, independent of 23/25-hour daylight saving days.
+export function calendarDay(now: number) {
+  const d = new Date(now);
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+}
+
+// The first split also covers workouts saved before schedule tracking.
+// Later changes apply from the editing date, including after an offline gap.
+export function recordSchedule(s: State, now: number) {
+  const schedules = (s.schedules ??= []);
+  const previous = schedules[schedules.length - 1];
+  if (previous && s.plan.every((d, i) => d.training === previous.training[i]))
+    return;
+  const from = previous ? calendarDay(now) : 0;
+  const training = s.plan.map((d) => d.training);
+  if (previous?.from === from) previous.training = training;
+  else schedules.push({ from, training });
+}
+
+export function workoutStreak(s: State, now: number) {
+  const today = calendarDay(now);
+  const completed = new Set<number>();
+  let earliest = today;
+  for (const session of s.history) {
+    if (session.end === undefined) continue;
+    const day = session.finishedDay ?? calendarDay(session.end);
+    completed.add(day);
+    earliest = Math.min(earliest, day);
+  }
+  const schedules = s.schedules ?? [];
+  let index = schedules.length - 1;
+  let length = 0;
+  let missedDay: number | undefined;
+  for (let day = today; day >= earliest; day--) {
+    while (index > 0 && schedules[index].from > day) index--;
+    // The Unix epoch was a Thursday. The weekly split starts on Monday.
+    const weekday = (((day + 3) % 7) + 7) % 7;
+    if (completed.has(day)) length++;
+    else if (
+      day < today &&
+      (schedules[index]?.training[weekday] ?? s.plan[weekday].training)
+    ) {
+      missedDay = weekday;
+      break;
+    }
+  }
+  const weekday = (new Date(now).getDay() + 6) % 7;
+  const nextTraining = days
+    .map((_, i) => (weekday + 1 + i) % 7)
+    .find((i) => s.plan[i].training);
+  return { days: length, today, completed, missedDay, nextTraining };
+}
+
 export function fresh(): State {
   return {
     plan: days.map(() => ({ title: "", training: false, lifts: [] })),
@@ -275,7 +331,11 @@ export function finish(s: State, now: number) {
   if (!s.active) return;
   const a = s.active;
   a.end = now;
-  if (count(a)) s.history.unshift(a);
+  if (count(a)) {
+    recordSchedule(s, now);
+    a.finishedDay = calendarDay(now);
+    s.history.unshift(a);
+  }
   s.rest = undefined;
   s.active = undefined;
   delete s.games.Tournament;

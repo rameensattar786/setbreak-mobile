@@ -13,6 +13,7 @@ import { useViewport } from "../src/viewport";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Settings2,
+  Flame,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -48,6 +49,9 @@ import {
   type Session,
   type Lift,
   library,
+  calendarDay,
+  recordSchedule,
+  workoutStreak,
   days,
   time,
   previous,
@@ -67,7 +71,7 @@ import {
   running,
 } from "../src/workout";
 import { games, type Game, launch } from "../src/games";
-import { read, write } from "../src/storage";
+import { isDemo, read, reset, watchReset, write } from "../src/storage";
 import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
 import { Playfield } from "../src/Playfield";
@@ -76,6 +80,7 @@ const tabs = ["Today", "Split", "Progress"] as const;
 type Page =
   | (typeof tabs)[number]
   | "Settings"
+  | "Reset"
   | "Day"
   | "Exercises"
   | "Workout"
@@ -148,9 +153,69 @@ function Choice({
     </View>
   );
 }
+function Streak({
+  value,
+  training,
+}: {
+  value: ReturnType<typeof workoutStreak>;
+  training: boolean;
+}) {
+  const { days: length, today, completed, nextTraining, missedDay } = value;
+  const saved = completed.has(today);
+  const message = saved
+    ? nextTraining === undefined
+      ? "Rest days don’t break your streak."
+      : "Your next training day is " + days[nextTraining] + "."
+    : length && !training
+      ? "Rest day. Your streak is safe."
+      : length
+        ? "Finish a workout today to keep it going."
+        : missedDay !== undefined
+          ? "You missed " + days[missedDay] + ". Save a workout to start again."
+          : "Save a workout to start. Rest days don’t break your streak.";
+  return (
+    <View
+      style={[st.card, { padding: 15, gap: 7 }]}
+      accessibilityLiveRegion="polite"
+    >
+      <Row>
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 13,
+            backgroundColor: length ? "#432a20" : c.tile,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Flame
+            size={22}
+            color={length ? c.orange : c.muted}
+            fill={length ? "#dc5419" : "transparent"}
+          />
+        </View>
+        <T z={16} style={st.flex}>
+          Workout streak
+        </T>
+        <T z={21} color={length ? c.orange : c.muted}>
+          {length} {length === 1 ? "day" : "days"}
+        </T>
+      </Row>
+      <Hint>{message}</Hint>
+    </View>
+  );
+}
 export default function App() {
+  const [generation, setGeneration] = useState(0);
+  const restart = useCallback(() => setGeneration((n) => n + 1), []);
+  useEffect(() => watchReset(restart), [restart]);
+  return <Dashboard key={generation} restart={restart} />;
+}
+function Dashboard({ restart }: { restart: () => void }) {
   const [s] = useState(() => {
       const state = read();
+      recordSchedule(state, Date.now());
       for (const game of ["Mini Golf", "Tournament"] as const) {
         const ball = state.games[game]?.golf;
         if (ball) migrateCourse(ball);
@@ -161,7 +226,7 @@ export default function App() {
     }),
     [, render] = useState(0),
     [error, setError] = useState("");
-  const today = (new Date().getDay() + 6) % 7;
+  const today = (new Date(Date.now()).getDay() + 6) % 7;
   const [draft, adjust] = useState({ weight: "", reps: "", done: true });
   const [day, pick] = useState(today),
     [page, setPage] = useState<Page>(s.active ? "Workout" : "Today"),
@@ -181,6 +246,7 @@ export default function App() {
     [clock, tick] = useState(Date.now);
   const save = useCallback(() => {
     try {
+      recordSchedule(s, Date.now());
       write(s);
       render((v) => v + 1);
     } catch {
@@ -196,6 +262,18 @@ export default function App() {
     correct(-1);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
+  function resetEverything() {
+    try {
+      // Persist first. A failed write must leave the current session usable.
+      reset();
+    } catch {
+      setError(
+        "Reset failed. Your data is still here. Check storage and try again.",
+      );
+      return;
+    }
+    restart();
+  }
   const a = s.active,
     r = s.rest,
     cfg = s.settings,
@@ -266,6 +344,25 @@ export default function App() {
       clearTimeout(alarm);
     };
   }, [a, r, r?.end, r?.expired, awake, reconcileNow]);
+  const currentDay = calendarDay(clock);
+  useEffect(() => {
+    if (!awake) return;
+    const midnight = new Date(Date.now());
+    midnight.setHours(24, 0, 0, 0);
+    const alarm = setTimeout(
+      () => tick(Date.now()),
+      Math.max(0, midnight.getTime() - Date.now()),
+    );
+    return () => clearTimeout(alarm);
+  }, [awake, currentDay]);
+  const previousDay = useRef(currentDay);
+  useEffect(() => {
+    if (previousDay.current !== currentDay) {
+      previousDay.current = currentDay;
+      if (page !== "Day" && page !== "Exercises" && page !== "Copy")
+        pick(today);
+    }
+  }, [currentDay, page, today]);
   const reminder = cfg.alerts ? live?.end : undefined;
   useEffect(() => schedule(reminder), [reminder]);
   const [mi, ri] = a ? next(a) : [-1, -1],
@@ -876,7 +973,9 @@ export default function App() {
   }
   function body() {
     switch (page) {
-      case "Today":
+      case "Today": {
+        const now = Date.now();
+        const streak = workoutStreak(s, now);
         return (
           <>
             <Row style={st.between}>
@@ -890,13 +989,16 @@ export default function App() {
             <Row style={{ gap: 4 }}>
               {days.map((name, i) => {
                 const active = day === i,
-                  dt = new Date();
+                  dt = new Date(now),
+                  done = streak.completed.has(streak.today + i - today);
                 dt.setDate(dt.getDate() + i - today);
                 return (
                   <Pressable
                     key={name}
                     accessibilityRole="button"
-                    accessibilityLabel={name}
+                    accessibilityLabel={
+                      done ? name + ", workout complete" : name
+                    }
                     accessibilityState={{ selected: active }}
                     onPress={() => pick(i)}
                     style={{
@@ -914,18 +1016,27 @@ export default function App() {
                     <T color={active ? c.ink : c.white} z={18}>
                       {dt.getDate()}
                     </T>
-                    <View
-                      style={{
-                        backgroundColor: s.plan[i].training
-                          ? active
-                            ? c.ink
-                            : c.lime
-                          : "transparent",
-                        height: 5,
-                        width: 5,
-                        borderRadius: 4,
-                      }}
-                    />
+                    {done ? (
+                      <Check
+                        size={13}
+                        color={active ? c.ink : c.lime}
+                        strokeWidth={3}
+                        style={{ marginVertical: -4 }}
+                      />
+                    ) : (
+                      <View
+                        style={{
+                          backgroundColor: s.plan[i].training
+                            ? active
+                              ? c.ink
+                              : c.lime
+                            : "transparent",
+                          height: 5,
+                          width: 5,
+                          borderRadius: 4,
+                        }}
+                      />
+                    )}
                   </Pressable>
                 );
               })}
@@ -944,7 +1055,7 @@ export default function App() {
               <Plate />
               <Tag>
                 {date(
-                  new Date().setDate(new Date().getDate() + day - today),
+                  new Date(now).setDate(new Date(now).getDate() + day - today),
                 ).toUpperCase()}
               </Tag>
               <T z={28}>
@@ -958,7 +1069,9 @@ export default function App() {
               <Hint>
                 {d.training
                   ? d.lifts.length +
-                    " exercises  ·  " +
+                    (d.lifts.length === 1
+                      ? " exercise  ·  "
+                      : " exercises  ·  ") +
                     d.lifts.reduce((n, l) => n + l.sets, 0) +
                     " sets"
                   : "Weekly split"}
@@ -979,6 +1092,7 @@ export default function App() {
                 }}
               />
             )}
+            <Streak value={streak} training={s.plan[today].training} />
             {d.training && d.lifts.length ? (
               <>
                 <Row style={st.between}>
@@ -1007,6 +1121,7 @@ export default function App() {
             )}
           </>
         );
+      }
       case "Split":
         return (
           <>
@@ -1154,7 +1269,15 @@ export default function App() {
         return (
           h && (
             <>
-              {page === "Summary" && <T z={25}>Workout saved</T>}
+              {page === "Summary" && (
+                <>
+                  <T z={25}>Workout saved</T>
+                  <Streak
+                    value={workoutStreak(s, Date.now())}
+                    training={s.plan[today].training}
+                  />
+                </>
+              )}
               {history(h)}
               <B title="Done" kind="lime" on={() => go("Today")} />
             </>
@@ -1289,6 +1412,38 @@ export default function App() {
           </>
         );
       }
+      case "Reset":
+        return (
+          <>
+            <T z={29}>Reset everything?</T>
+            <View style={st.card}>
+              <T z={17}>
+                {isDemo
+                  ? "Only this demo will be cleared."
+                  : Platform.OS === "web"
+                    ? "This clears Setbreak in this browser."
+                    : "This clears Setbreak on this device."}
+              </T>
+              <Hint>
+                Your weekly split, custom exercises, workout history, streak,
+                game scores and settings will be erased.
+              </Hint>
+              {a && (
+                <T color={c.orange}>
+                  Your active workout and its timer will also be removed.
+                </T>
+              )}
+              <T>This can’t be undone.</T>
+            </View>
+            <B title="Cancel" on={() => go("Settings")} />
+            <B
+              title="Erase all data"
+              kind="hot"
+              icon={<Trash2 color={c.ink} size={19} />}
+              on={resetEverything}
+            />
+          </>
+        );
       case "Settings":
         return (
           <>
@@ -1368,6 +1523,12 @@ export default function App() {
               </>
             )}
             <B title="Done" on={() => go("Today")} />
+            <B
+              title="Reset everything"
+              kind="plain"
+              icon={<Trash2 size={18} color={c.orange} />}
+              on={() => go("Reset")}
+            />
           </>
         );
     }
@@ -1377,6 +1538,7 @@ export default function App() {
     Exercises: "Day",
     Copy: "Day",
     Settings: "Today",
+    Reset: "Settings",
     Chart: "Progress",
     History: "Progress",
     Review: "Workout",

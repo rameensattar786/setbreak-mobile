@@ -13,6 +13,7 @@
     "test:web": "node tests/web.cjs",
     "test:phone": "node tests/phone.cjs",
     "test:display": "node tests/display.cjs",
+    "test:streak": "node tests/streak.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint app src tests --max-warnings=0"
   },
