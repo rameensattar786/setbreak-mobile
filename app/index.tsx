@@ -25,6 +25,7 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Layers,
+  Grid2X2,
   ArrowUp,
   ArrowDown,
   Trash2,
@@ -624,6 +625,7 @@ function Dashboard({ restart }: { restart: () => void }) {
           g === "Tower Stack" ||
           g === "Basketball Flick" ||
           g === "Guess the Calories" ||
+          g === "Repdoku" ||
           g === "Letter Lift") &&
         !!s.games[g],
       origin = r.origin.split("-").map(Number),
@@ -713,14 +715,23 @@ function Dashboard({ restart }: { restart: () => void }) {
                     <Flag size={18} color={c.lime} />
                   ) : x === "Tower Stack" ? (
                     <Layers size={18} color={c.lime} />
+                  ) : x === "Repdoku" ? (
+                    <Grid2X2 size={18} color={c.lime} />
                   ) : (
-                    <Tag>0{i + 1}</Tag>
+                    <Tag>{String(i + 1).padStart(2, "0")}</Tag>
                   )}
                   <View style={st.flex}>
                     <T z={17}>{x}</T>
                     {x === "Tournament" ? (
                       <Hint>
                         18 holes · {a?.course?.golf.card.length ?? 0} finished
+                      </Hint>
+                    ) : x === "Repdoku" ? (
+                      <Hint>
+                        {s.games[x]?.rep
+                          ? "Level " + s.games[x].rep.level + " · "
+                          : ""}
+                        Kettlebell logic puzzle
                       </Hint>
                     ) : (
                       !!s.best[x] && <Hint>Best {s.best[x]}</Hint>

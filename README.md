@@ -56,6 +56,12 @@ Run `npm run test:calories` against the running web app to check the demo workou
 
 Guess a five-letter word in six tries. A check means the letter is in place, an arrow means it belongs elsewhere, and a dash marks an unused letter. The keyboard keeps the strongest clue for each letter. After two misses, you can spend one point to reveal the first letter. Use the on-screen keys or a physical keyboard on the web.
 
+## Repdoku
+
+Pick **Repdoku** during rest. Place one kettlebell in each row, column and color. Kettlebells can't touch, even diagonally. Tap a bell to remove it. Dots show blocked tiles. Choose **Mark** or hold a tile to cross it out. **Undo** reverses your last move. The lightbulb gives three hints per level, including which bell to remove if you get stuck.
+
+Solve a board for 10 points per kettlebell. The 60 puzzles grow from 5×5 to 10×10 and rotate on replay. Your board, marks and hints carry over between rests. Run `npm run test:repdoku` against the running web app to check touch and mouse controls, saved progress and the five-second countdown.
+
 ## Tower Stack
 
 During rest, tap **Tower Stack**. Tap anywhere on the board when the moving slab lines up with the tower. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and preserves the platform. Every third consecutive perfect drop earns five points and restores some lost width and depth.
