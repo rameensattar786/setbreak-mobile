@@ -27,8 +27,9 @@ const base = process.env.TEST_URL || "http://localhost:8081";
     await page.clock.fastForward(n * 86400000);
     await page.waitForTimeout(250);
   };
-  async function complete(first = false) {
+  async function complete(first = false, otherDay = false) {
     await tap("Start workout");
+    if (otherDay) await tap("Start and reset streak");
     if (first) {
       await byLabel("Set 1 weight").fill("80");
       await byLabel("Set 1 reps").fill("8");
@@ -75,14 +76,31 @@ const base = process.env.TEST_URL || "http://localhost:8081";
     await tap("Done");
     await page.reload({ waitUntil: "networkidle" });
     await check("2 days");
+    const color = (i) =>
+      page
+        .getByTestId("weekday-" + i)
+        .evaluate((e) => getComputedStyle(e).backgroundColor);
+    const current = await color(2);
+    await byLabel("Friday").tap();
+    assert.equal(await color(2), current);
+    assert.notEqual(await color(4), current);
+    assert.notEqual(await color(4), await color(1));
+    await snap("other-day");
+    await tap("Start workout");
+    await check("Wrong workout day");
+    await snap("warning");
+    await tap("Cancel");
+    await check("2 days");
+    assert.ok(!(await user()).active && !(await user()).streakResetAt);
     await advance(2);
+    assert.equal(await color(4), current);
     await check("2 days");
     await advance(1);
     await check("0 days");
     await check("You missed Friday. Save a workout to start again.");
     await snap("missed");
     await byLabel("Friday").tap();
-    await complete();
+    await complete(false, true);
     await check("1 day");
     await tap("Done");
     await settings();
@@ -94,10 +112,12 @@ const base = process.env.TEST_URL || "http://localhost:8081";
     assert.equal((await user()).history.length, 4);
     await tap("Done");
     await tap("Start workout");
+    await tap("Start and reset streak");
     await tap("Complete set 1");
     await tap("Mini Golf");
     await tap("Workout log");
     await byLabel("Minimize workout").tap();
+    await check("0 days");
     await settings();
     await tap("Reset everything");
     await check("Your active workout and its timer will also be removed.");

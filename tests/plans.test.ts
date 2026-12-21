@@ -103,9 +103,10 @@ test("Exercise nicknames resolve to the original names within the day's muscle g
 test("A blank day can be built during training. New moves survive reload and preserve the selected exercise", () => {
   const s = fresh();
   s.plan = makePlan(splits[0].week, false);
-  start(s, s.plan[1], 111);
+  const monday = new Date(2026, 6, 6, 10).getTime();
+  start(s, s.plan[1], monday);
   assert.equal(s.active, undefined);
-  start(s, s.plan[0], 123);
+  start(s, s.plan[0], monday);
   assert.deepEqual(next(s.active!), [-1, -1]);
   assert.ok(addMove(s, makeLift("Cable fly"), true));
   assert.ok(addMove(s, makeLift("My press"), false));
@@ -116,7 +117,7 @@ test("A blank day can be built during training. New moves survive reload and pre
   assert.deepEqual(next(saved.active!), [1, 0]);
   const rows = saved.active!.moves[1].rows;
   Object.assign(rows[0], { weight: "45", reps: "12" });
-  assert.ok(complete(saved, 1, 0, 250));
+  assert.ok(complete(saved, 1, 0, monday + 1000));
   assert.deepEqual(next(saved.active!), [1, 1]);
   rows.forEach((e) => (e.done = true));
   assert.deepEqual(next(saved.active!), [0, 0]);
@@ -124,6 +125,6 @@ test("A blank day can be built during training. New moves survive reload and pre
   addMove(saved, makeLift("Push-up"), true);
   assert.equal(saved.rest!.end, due);
   assert.equal(saved.plan[0].lifts.length, 2);
-  finish(saved, 720);
+  finish(saved, monday + 300000);
   assert.equal(saved.history.length, 1);
 });

@@ -52,6 +52,7 @@ export type State = {
   plan: Day[];
   setupDone?: boolean;
   schedules?: { from: number; training: boolean[] }[];
+  streakResetAt?: number;
   custom: string[];
   active?: Session;
   history: Session[];
@@ -77,6 +78,7 @@ export function calendarDay(now: number) {
   const d = new Date(now);
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
 }
+export const weekdayIndex = (now: number) => (new Date(now).getDay() + 6) % 7;
 
 // The first split also covers workouts saved before schedule tracking.
 // Later changes apply from the editing date, including after an offline gap.
@@ -94,11 +96,16 @@ export function recordSchedule(s: State, now: number) {
 export function workoutStreak(s: State, now: number) {
   const today = calendarDay(now);
   const completed = new Set<number>();
+  const streakDays = new Set<number>();
   let earliest = today;
   for (const session of s.history) {
     if (session.end === undefined) continue;
     const day = session.finishedDay ?? calendarDay(session.end);
     completed.add(day);
+    // A reset affects the streak, never the calendar's completion marks.
+    if (s.streakResetAt !== undefined && session.start < s.streakResetAt)
+      continue;
+    streakDays.add(day);
     earliest = Math.min(earliest, day);
   }
   const schedules = s.schedules ?? [];
@@ -109,7 +116,7 @@ export function workoutStreak(s: State, now: number) {
     while (index > 0 && schedules[index].from > day) index--;
     // The Unix epoch was a Thursday. The weekly split starts on Monday.
     const weekday = (((day + 3) % 7) + 7) % 7;
-    if (completed.has(day)) length++;
+    if (streakDays.has(day)) length++;
     else if (
       day < today &&
       (schedules[index]?.training[weekday] ?? s.plan[weekday].training)
@@ -118,11 +125,18 @@ export function workoutStreak(s: State, now: number) {
       break;
     }
   }
-  const weekday = (new Date(now).getDay() + 6) % 7;
+  const weekday = weekdayIndex(now);
   const nextTraining = days
     .map((_, i) => (weekday + 1 + i) % 7)
     .find((i) => s.plan[i].training);
-  return { days: length, today, completed, missedDay, nextTraining };
+  return {
+    days: length,
+    today,
+    completed,
+    savedToday: streakDays.has(today),
+    missedDay,
+    nextTraining,
+  };
 }
 
 export function fresh(): State {
@@ -198,9 +212,13 @@ export const valid = (e: Entry) =>
 export function newRow(last?: Entry): Entry {
   return { weight: last?.weight ?? "", reps: last?.reps ?? "", done: false };
 }
-export function start(s: State, d: Day, now: number) {
+export function start(s: State, d: Day, now: number, confirmOtherDay = false) {
   if (s.active || !d.training) return;
   const planDay = s.plan.indexOf(d);
+  if (planDay >= 0 && planDay !== weekdayIndex(now)) {
+    if (!confirmOtherDay) return "wrong-day";
+    s.streakResetAt = now;
+  }
   s.active = {
     title: d.title || "Workout",
     planDay: planDay < 0 ? undefined : planDay,

@@ -28,6 +28,8 @@ Run `npm run test:splits` against the running web app to check setup, touch inpu
 
 Today and the workout summary show your streak. Each local calendar day with a saved workout adds one, even if you save several sessions. A workout needs at least one logged set. Rest days leave the streak intact. A training day with no saved workout breaks the streak at local midnight, including while Setbreak is closed.
 
+Today stays lime in the weekly calendar. Selecting another day shows it in orange. Browsing or canceling leaves your streak alone. Confirming **Start and reset streak** immediately resets it to zero, even if you discard that session. Saving the workout starts a new streak at one. Your calendar checkmarks and workout history stay intact.
+
 Setbreak uses your weekly split for workouts saved before streak tracking was added. Future split edits apply from the date you make them.
 
 **Settings → Reset everything → Erase all data** clears this browser or device's plan, exercises, workouts, active timer, streak, game progress and settings. The demo has separate storage. Resetting the demo leaves your own log alone.

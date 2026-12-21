@@ -27,11 +27,59 @@ function split(...weekdays: number[]) {
   return s;
 }
 function saveWorkout(s: State, now: number) {
-  start(s, s.plan[0], now - 300000);
+  // These history fixtures aren't requests to run a different weekday's plan.
+  start(s, { ...s.plan[0] }, now - 300000);
   Object.assign(s.active!.moves[0].rows[0], { weight: "100", reps: "8" });
   assert.ok(complete(s, 0, 0, now - 200000));
   finish(s, now);
 }
+test("Starting another weekday requires confirmation and resets only the streak", () => {
+  const s = split(0, 2, 4);
+  saveWorkout(s, at(0));
+  saveWorkout(s, at(2));
+  const before = JSON.stringify(s);
+  assert.equal(start(s, s.plan[4], at(2, 13)), "wrong-day");
+  assert.equal(JSON.stringify(s), before);
+  assert.equal(workoutStreak(s, at(2, 13)).days, 2);
+  start(s, s.plan[4], at(2, 13), true);
+  const reloaded: State = JSON.parse(JSON.stringify(s));
+  const reset = workoutStreak(reloaded, at(2, 13));
+  assert.equal(reset.days, 0);
+  assert.equal(reset.savedToday, false);
+  assert.ok(reset.completed.has(reset.today));
+  assert.equal(reloaded.history.length, 2);
+  assert.equal(reloaded.active?.planDay, 4);
+  start(reloaded, reloaded.plan[0], at(2, 14), true);
+  assert.equal(reloaded.streakResetAt, at(2, 13));
+  Object.assign(reloaded.active!.moves[0].rows[0], {
+    weight: "135",
+    reps: "5",
+  });
+  complete(reloaded, 0, 0, at(2, 15));
+  finish(reloaded, at(2, 16));
+  assert.equal(workoutStreak(reloaded, at(3)).days, 1);
+  start(reloaded, reloaded.plan[4], at(4, 11));
+  assert.equal(reloaded.streakResetAt, at(2, 13));
+  Object.assign(reloaded.active!.moves[0].rows[0], {
+    weight: "135",
+    reps: "6",
+  });
+  complete(reloaded, 0, 0, at(4, 12));
+  finish(reloaded, at(4, 13));
+  assert.equal(workoutStreak(reloaded, at(4, 14)).days, 2);
+});
+test("Rest days never reset a streak by themselves, but discarding a confirmed off-day workout keeps the reset", () => {
+  const s = split(0, 2);
+  saveWorkout(s, at(0));
+  start(s, s.plan[1], at(1), true);
+  assert.equal(s.active, undefined);
+  assert.equal(workoutStreak(s, at(1)).days, 1);
+  assert.equal(start(s, s.plan[0], at(1)), "wrong-day");
+  start(s, s.plan[0], at(1), true);
+  finish(s, at(1, 13));
+  assert.equal(workoutStreak(s, at(2)).days, 0);
+  assert.equal(s.history.length, 1);
+});
 test("a completed set is not a streak until saved and an empty workout never counts", () => {
   const s = split(0, 2);
   start(s, s.plan[0], at(0));

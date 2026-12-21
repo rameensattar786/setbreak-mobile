@@ -4,6 +4,7 @@ import {
   AppState,
   Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -50,6 +51,7 @@ import {
   type Lift,
   addMove,
   calendarDay,
+  weekdayIndex,
   recordSchedule,
   workoutStreak,
   days,
@@ -77,6 +79,7 @@ import { games, type Game, launch, countdownMs } from "../src/games";
 import { isDemo, read, reset, watchReset, write } from "../src/storage";
 import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
+import { RestCountdown } from "../src/RestCountdown";
 import { Playfield } from "../src/Playfield";
 import { migrateCourse } from "../src/golf";
 import { upgradeTower } from "../src/tower";
@@ -167,8 +170,7 @@ function Streak({
   value: ReturnType<typeof workoutStreak>;
   training: boolean;
 }) {
-  const { days: length, today, completed, nextTraining, missedDay } = value;
-  const saved = completed.has(today);
+  const { days: length, savedToday: saved, nextTraining, missedDay } = value;
   const message = saved
     ? nextTraining === undefined
       ? "Rest days don’t break your streak."
@@ -237,7 +239,12 @@ function Dashboard({ restart }: { restart: () => void }) {
     }),
     [, render] = useState(0),
     [error, setError] = useState("");
-  const today = (new Date(Date.now()).getDay() + 6) % 7;
+  const today = weekdayIndex(Date.now());
+  const [warning, setWarning] = useState<{
+    day: number;
+    date: number;
+    streak: number;
+  }>();
   const [draft, adjust] = useState({ weight: "", reps: "", done: true });
   const [day, pick] = useState(today),
     [page, setPage] = useState<Page>(
@@ -300,8 +307,9 @@ function Dashboard({ restart }: { restart: () => void }) {
     offer = allowance(r, clock);
   const inLog = page === "Workout",
     onRest = !!live && live.mode !== "log" && inLog,
-    countdown = onRest && left !== undefined && left <= countdownMs;
-  const { fontScale, width } = useViewport();
+    countdown = onRest && left !== undefined && left <= countdownMs,
+    countdownTick = countdown ? clock : undefined;
+  const { fontScale, width, zoom } = useViewport();
   const reconcileNow = useCallback(() => {
     const now = Date.now(),
       res = reconcile(s, now);
@@ -351,7 +359,14 @@ function Dashboard({ restart }: { restart: () => void }) {
   }, [save, reconcileNow]);
   useEffect(() => {
     if (!a || !awake) return;
-    const id = setInterval(reconcileNow, r ? 160 : 1000);
+    if (r && countdownTick !== undefined) {
+      // The ring draws independently. Wake the log only when a digit changes.
+      const seconds = Math.ceil((r.end - countdownTick) / 1000);
+      const boundary = r.end - (seconds - 1) * 1000;
+      const id = setTimeout(reconcileNow, Math.max(0, boundary - Date.now()));
+      return () => clearTimeout(id);
+    }
+    const id = setInterval(reconcileNow, r && !r.expired ? 160 : 1000);
     const pause =
       r && !r.expired && r.end - countdownMs > Date.now()
         ? setTimeout(reconcileNow, r.end - countdownMs - Date.now())
@@ -365,7 +380,7 @@ function Dashboard({ restart }: { restart: () => void }) {
       clearTimeout(pause);
       clearTimeout(alarm);
     };
-  }, [a, r, r?.end, r?.expired, awake, reconcileNow]);
+  }, [a, r, r?.end, r?.expired, awake, reconcileNow, countdownTick]);
   const currentDay = calendarDay(clock);
   useEffect(() => {
     if (!awake) return;
@@ -381,6 +396,7 @@ function Dashboard({ restart }: { restart: () => void }) {
   useEffect(() => {
     if (previousDay.current !== currentDay) {
       previousDay.current = currentDay;
+      setWarning(undefined);
       if (page !== "Day" && page !== "Exercises" && page !== "Copy")
         pick(today);
     }
@@ -427,8 +443,20 @@ function Dashboard({ restart }: { restart: () => void }) {
     save();
     go(active ? "Workout" : "Day");
   }
-  function run() {
-    if (!s.active) start(s, d, Date.now());
+  function run(confirmed = false) {
+    const now = Date.now();
+    if (confirmed) {
+      setWarning(undefined);
+      if (warning?.day !== day || warning.date !== calendarDay(now)) return;
+    }
+    if (!s.active && start(s, d, now, confirmed) === "wrong-day") {
+      setWarning({
+        day,
+        date: calendarDay(now),
+        streak: workoutStreak(s, now).days,
+      });
+      return;
+    }
     if (!s.active) return;
     focus(Math.max(0, next(s.active)[0]));
     save();
@@ -574,41 +602,7 @@ function Dashboard({ restart }: { restart: () => void }) {
       return (
         <View style={{ alignItems: "center", gap: 18, paddingTop: 36 }}>
           <Tag>{r.mode === "game" ? "GAME PAUSED" : "REST ENDING"}</Tag>
-          <View
-            style={{
-              width: 210,
-              height: 210,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Svg width={210} height={210} style={{ position: "absolute" }}>
-              <Circle
-                cx={105}
-                cy={105}
-                r={97}
-                fill={c.card}
-                stroke={c.tile}
-                strokeWidth={8}
-              />
-              <Circle
-                cx={105}
-                cy={105}
-                r={97}
-                fill="none"
-                stroke={c.orange}
-                strokeWidth={8}
-                strokeLinecap="round"
-                strokeDasharray={610}
-                strokeDashoffset={610 * (1 - (left ?? 0) / countdownMs)}
-                rotation={-90}
-                origin="105,105"
-              />
-            </Svg>
-            <T z={100} testID="rest-countdown" accessibilityLiveRegion="polite">
-              {seconds}
-            </T>
-          </View>
+          <RestCountdown end={live.end} seconds={seconds} />
           <View style={{ gap: 4, alignItems: "center" }}>
             <Tag>UP NEXT · SET {ri + 1}</Tag>
             <T z={26} style={st.center}>
@@ -1114,10 +1108,7 @@ function Dashboard({ restart }: { restart: () => void }) {
               s.plan = plan;
               s.setupDone = true;
               save();
-              const first = days
-                .map((_, i) => (today + i) % 7)
-                .find((i) => plan[i].training);
-              pick(first ?? today);
+              pick(today);
               setBuilding(build);
               go(build ? "Split" : "Today");
             }}
@@ -1140,6 +1131,8 @@ function Dashboard({ restart }: { restart: () => void }) {
             <Row style={{ gap: 4 }}>
               {days.map((name, i) => {
                 const active = day === i,
+                  current = today === i,
+                  highlighted = active || current,
                   dt = new Date(now),
                   done = streak.completed.has(streak.today + i - today);
                 dt.setDate(dt.getDate() + i - today);
@@ -1147,6 +1140,8 @@ function Dashboard({ restart }: { restart: () => void }) {
                   <Pressable
                     key={name}
                     accessibilityRole="button"
+                    testID={"weekday-" + i}
+                    accessibilityHint={current ? "Today" : undefined}
                     accessibilityLabel={
                       done ? name + ", workout complete" : name
                     }
@@ -1156,21 +1151,30 @@ function Dashboard({ restart }: { restart: () => void }) {
                       flex: 1,
                       alignItems: "center",
                       gap: 5,
-                      backgroundColor: active ? c.lime : c.card,
+                      backgroundColor: current
+                        ? c.lime
+                        : active
+                          ? c.orange
+                          : c.card,
                       borderRadius: 21,
                       paddingVertical: 12,
                     }}
                   >
-                    <T color={active ? c.ink : c.muted} z={12}>
-                      {name[0]}
+                    <T
+                      color={highlighted ? c.ink : c.muted}
+                      z={current && width < 375 ? 10 : 12}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {current ? "Today" : name.slice(0, 3)}
                     </T>
-                    <T color={active ? c.ink : c.white} z={18}>
+                    <T color={highlighted ? c.ink : c.white} z={18}>
                       {dt.getDate()}
                     </T>
                     {done ? (
                       <Check
                         size={13}
-                        color={active ? c.ink : c.lime}
+                        color={highlighted ? c.ink : c.lime}
                         strokeWidth={3}
                         style={{ marginVertical: -4 }}
                       />
@@ -1178,7 +1182,7 @@ function Dashboard({ restart }: { restart: () => void }) {
                       <View
                         style={{
                           backgroundColor: s.plan[i].training
-                            ? active
+                            ? highlighted
                               ? c.ink
                               : c.lime
                             : "transparent",
@@ -1204,11 +1208,15 @@ function Dashboard({ restart }: { restart: () => void }) {
               ]}
             >
               <Plate />
-              <Tag>
+              <T
+                z={12}
+                color={day === today ? c.lime : c.orange}
+                style={{ letterSpacing: 1.1 }}
+              >
                 {date(
                   new Date(now).setDate(new Date(now).getDate() + day - today),
                 ).toUpperCase()}
-              </Tag>
+              </T>
               <T z={28}>
                 {d.training
                   ? d.title || days[day]
@@ -1231,9 +1239,9 @@ function Dashboard({ restart }: { restart: () => void }) {
               </Hint>
             </View>
             {a ? (
-              <B title={"Resume " + a.title} kind="lime" on={run} />
+              <B title={"Resume " + a.title} kind="lime" on={() => run()} />
             ) : d.training ? (
-              <B title="Start workout" kind="lime" on={run} />
+              <B title="Start workout" kind="lime" on={() => run()} />
             ) : (
               <B
                 title="Plan workout"
@@ -1817,6 +1825,62 @@ function Dashboard({ restart }: { restart: () => void }) {
             </Row>
           )}
         </KeyboardAvoidingView>
+        {warning && (
+          <Modal
+            transparent
+            visible
+            onRequestClose={() => setWarning(undefined)}
+          >
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: "#030509ba",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ScrollView
+                style={{
+                  flexGrow: 0,
+                  maxHeight: "90%",
+                  width: Math.min(width - 36, 364),
+                  transform: [{ scale: Math.min(zoom, 1) }],
+                }}
+              >
+                <Rise
+                  style={[st.card, { padding: 21, gap: 16 }]}
+                  accessibilityViewIsModal
+                >
+                  <Row>
+                    <CalendarDays color={c.orange} size={22} />
+                    <T z={13} color={c.orange}>
+                      TODAY · {days[today].toUpperCase()}
+                    </T>
+                  </Row>
+                  <T accessibilityRole="header" z={width < 360 ? 21 : 24}>
+                    Wrong workout day
+                  </T>
+                  <T z={16} numberOfLines={3}>
+                    You picked {days[day]}’s workout
+                    {d.title ? " (" + d.title + ")" : ""}.
+                  </T>
+                  <T color={c.muted}>
+                    Starting now resets your{" "}
+                    {warning.streak ? warning.streak + "-day " : ""}streak to
+                    zero, even if you discard this workout. Save it to start a
+                    new streak at 1.
+                  </T>
+                  <B title="Cancel" on={() => setWarning(undefined)} />
+                  <B
+                    title="Start and reset streak"
+                    kind="hot"
+                    on={() => run(true)}
+                  />
+                </Rise>
+              </ScrollView>
+            </View>
+          </Modal>
+        )}
       </SafeAreaView>
     </motion.Provider>
   );

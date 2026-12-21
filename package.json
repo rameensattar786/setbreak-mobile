@@ -15,6 +15,7 @@
     "test:display": "node tests/display.cjs",
     "test:splits": "node tests/splits.cjs",
     "test:streak": "node tests/streak.cjs",
+    "test:countdown": "node tests/countdown.cjs",
     "test:stack": "node tests/stack.cjs",
     "test:hoops": "node tests/hoops.cjs",
     "test:calories": "node tests/calories.cjs",
