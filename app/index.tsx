@@ -557,6 +557,7 @@ function Dashboard({ restart }: { restart: () => void }) {
           g === "Tournament" ||
           g === "Tower Stack" ||
           g === "Basketball Flick" ||
+          g === "Guess the Calories" ||
           g === "Letter Lift") &&
         !!s.games[g],
       origin = r.origin.split("-").map(Number),

@@ -2,17 +2,9 @@ import { Platform, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
 import { bodyBack } from "react-native-body-highlighter/dist/assets/bodyBack";
-import {
-  foods,
-  muscles,
-  quiz,
-  closeness,
-  sequence,
-  rotate,
-  puzzle,
-} from "./puzzles";
+import { muscles, quiz, sequence, rotate, puzzle } from "./puzzles";
 import { type Game, type Play } from "./games";
-import { B, Field, T, Hint, Tag, c, styles } from "./ui";
+import { B, T, Hint, Tag, c, styles } from "./ui";
 export function Challenges({
   p,
   g,
@@ -26,7 +18,6 @@ export function Challenges({
     i = q.round,
     seq = sequence(i),
     [prompt, answer, b, d, reason, src] = quiz[i % quiz.length],
-    food = foods[i % foods.length],
     muscle = muscles[i % muscles.length];
   function award(points: number, detail: string) {
     act(() => {
@@ -80,45 +71,6 @@ export function Challenges({
                 }
               />
             ))}
-        </>
-      )}
-      {g === "Guess the Calories" && (
-        <>
-          <Hint>Estimate the calories in the edible serving.</Hint>
-          <View style={[styles.card, { alignItems: "center" }]}>
-            <T z={60}>{food[0]}</T>
-            <T z={24}>{food[1]}</T>
-            <Hint>
-              Raw · {food[2]} · {food[3]} g
-            </Hint>
-          </View>
-          {!over && (
-            <>
-              <Field
-                accessibilityLabel="Calorie estimate"
-                keyboardType="number-pad"
-                placeholder="kcal"
-                value={q.input}
-                onChangeText={(v) =>
-                  act(() => (q.input = v.replace(/\D/g, "").slice(0, 4)))
-                }
-              />
-              <B
-                kind="lime"
-                title="Check estimate"
-                disabled={!q.input}
-                on={() =>
-                  award(
-                    closeness(+q.input, food[4]),
-                    "FDA estimate " +
-                      food[4] +
-                      " kcal · off by " +
-                      Math.abs(+q.input - food[4]),
-                  )
-                }
-              />
-            </>
-          )}
         </>
       )}
       {g === "Muscle Anatomy" && (

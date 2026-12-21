@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import { B } from "./ui";
+import { CalorieGame } from "./CalorieGame";
 import { Court } from "./Court";
 import { Challenges } from "./Challenges";
 import { LetterLift } from "./LetterLift";
@@ -45,6 +46,8 @@ export function Playfield({
     s.best[g] = Math.max(s.best[g] ?? 0, p.score);
     save();
   }
+  if (g === "Guess the Calories")
+    return <CalorieGame p={p} act={act} endRest={endRest} />;
   if (g === "Letter Lift")
     return <LetterLift p={p} act={act} endRest={endRest} />;
   return (

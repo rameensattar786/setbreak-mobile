@@ -1,0 +1,252 @@
+import type { FoodArt } from "./FoodArt";
+import type { Play } from "./games";
+import { closeness, puzzle } from "./puzzles";
+
+// US reference servings. Numeric weights are grams. Source links and
+// conversions are in docs/references.md. Keep the order stable for saved games.
+const serving =
+  (source: string) =>
+  (
+    name: string,
+    portion: string,
+    weight: number | string,
+    kcal: number,
+    art: FoodArt,
+  ) => ({
+    source,
+    name,
+    serving:
+      portion +
+      (weight
+        ? " · " + (typeof weight === "number" ? weight + " g" : weight)
+        : ""),
+    kcal,
+    art,
+  });
+const jif = serving("Jif"),
+  us = serving("USDA"),
+  db = serving("USDA"),
+  fda = serving("FDA"),
+  inn = serving("In-N-Out"),
+  panda = serving("Panda Express"),
+  cfa = serving("Chick-fil-A"),
+  chip = serving("Chipotle");
+const mcdonalds = serving("McDonald’s");
+// These product pages specify an individual menu item, without a gram weight.
+const mc = (name: string, portion: string, kcal: number, art: FoodArt) =>
+  mcdonalds(name, portion, "", kcal, art);
+
+export const everyday = [
+  jif("Creamy peanut butter", "2 tablespoons", 33, 190, "peanut"),
+  us("Hard-boiled eggs", "2 large eggs, peeled", 100, 156, "egg"),
+  us("Honeydew melon", "1 cup diced", 170, 60, "melon"),
+  us("Pepperoni pizza", "1 of 8 slices, 12-inch pizza", 71, 181, "pizza"),
+  db("Long-grain white rice", "1 cup cooked", 158, 205, "rice"),
+  fda("Banana", "1 medium banana, peeled", 126, 110, "banana"),
+  db("Olive oil", "1 tablespoon", 13.5, 119, "oil"),
+  us("Plain oatmeal", "1 cup cooked in water", 234, 145, "oats"),
+  db("Dark chocolate", "1 oz, 60–69% cocoa", 28, 164, "chocolate"),
+  db("Plain bagel", "1 whole bagel, no spread", 99, 261, "bagel"),
+  fda("Strawberries", "8 medium berries", 147, 50, "berries"),
+  db("Wild coho salmon", "3 oz poached fillet", 85, 156, "fish"),
+  db("Whole chocolate milk", "1 cup", 250, 208, "milk"),
+  us("Air-popped popcorn", "3 cups, no butter", 24, 93, "popcorn"),
+  fda("Apple", "1 large apple with skin", 242, 130, "apple"),
+  db("Whole-wheat bread", "2 slices, plain", 64, 162, "bread"),
+  db("Firm tofu", "½ cup, uncooked", 126, 181, "tofu"),
+  us("Plain pancakes", "2 plain 4-inch pancakes", 76, 148, "pancakes"),
+  us("Cantaloupe", "1 cup cubed", 160, 56, "orange"),
+  db("Cream cheese", "2 tablespoons", 29, 102, "cream"),
+  us("Roast chicken breast", "Half a breast, no skin", 86, 142, "chicken"),
+  fda("Grapes", "¾ cup, off the stem", 126, 90, "grapes"),
+  db("Plain low-fat yogurt", "1 six-ounce tub", 170, 107, "cream"),
+  db("Black turtle beans", "1 cup boiled, no salt", 185, 240, "beans"),
+  us("Cheddar cheese", "1 oz of cheese cubes", 28, 114, "cheese"),
+  fda("Watermelon", "2 cups diced", 280, 80, "berries"),
+  db("Mixed nuts", "1 oz, roasted with salt", 28, 172, "nuts"),
+  us("Whole-wheat spaghetti", "1 cup cooked, no sauce", 140, 174, "noodles"),
+  fda("Kiwi", "2 medium kiwis, peeled", 148, 90, "melon"),
+  us("Baked sweet potato", "1 whole potato with skin", 146, 150, "potato"),
+  us("Grated Parmesan", "1 tablespoon", 5, 23, "rice"),
+  fda("Sweet cherries", "1 cup, about 21 cherries", 140, 100, "berries"),
+  db("Egg noodles", "1 cup cooked, no sauce", 160, 221, "noodles"),
+  us("Raw broccoli", "1 cup chopped", 88, 25, "greens"),
+  us("Cheese pizza", "1 of 8 slices, 12-inch pizza", 63, 140, "cheesePizza"),
+  us("Blueberries", "1 cup fresh berries", 145, 81, "grapes"),
+  db("Whole-milk ricotta", "½ cup", 124, 186, "cream"),
+  db("White pita bread", "1 whole 6½-inch pita", 60, 165, "flatbread"),
+  us("Walnuts", "¼ cup chopped", 30, 196, "nuts"),
+  fda("Grapefruit", "Half a grapefruit, peeled", 154, 60, "orange"),
+  db("Sweet corn", "1 cup boiled kernels", 165, 134, "corn"),
+  us("Poached egg", "1 large egg, no sauce", 50, 75, "poached"),
+  fda("Peach", "1 medium peach", 147, 60, "peach"),
+  db("Dry-roasted peanuts", "¼ cup, unsalted", 36.5, 214, "nuts"),
+  us("Elbow macaroni", "1 cup cooked, no sauce", 140, 197, "mac"),
+  db("Raw carrots", "1 cup chopped", 128, 52, "orange"),
+  db("Fruit yogurt", "1 six-ounce low-fat tub", 170, 178, "yogurt"),
+  fda("Pear", "1 medium pear", 166, 100, "pear"),
+  db("Chocolate almond milk", "1 cup (8 US fl oz)", 240, 120, "milk"),
+  us("Seedless raisins", "1 snack box (½ oz)", 14, 42, "grapes"),
+  db("Fresh spinach", "1 cup raw leaves", 30, 7, "greens"),
+  us("Swiss cheese", "1 oz of cheese cubes", 28, 107, "cheese"),
+  fda("Pineapple", "2 rings, 3 inches across", 112, 50, "corn"),
+  db("Raw green peas", "1 cup shelled", 145, 117, "peas"),
+  db("Oatmeal raisin cookies", "1 oz of cookies", 28, 125, "cookie"),
+  fda("Orange", "1 medium orange, peeled", 154, 80, "citrus"),
+  db("Dry-roasted almonds", "¼ cup whole, unsalted", 34.5, 206, "nuts"),
+  us("California avocado", "2 oz sliced and peeled", 56, 100, "guac"),
+  fda("Plums", "2 medium plums", 151, 70, "grapes"),
+  db("Multigrain rice cake", "1 plain brown rice cake", 9, 35, "flatbread"),
+];
+export const fastFood = [
+  inn("Double-Double", "1 burger with onion", 287, 610, "double"),
+  cfa("Waffle fries", "1 medium order", 125, 420, "waffles"),
+  panda("Orange chicken", "1 entrée, no sides", 176, 560, "orangeChicken"),
+  mc("Egg McMuffin", "1 breakfast sandwich", 310, "muffin"),
+  chip("Guacamole", "1 regular side (4 oz)", 113, 230, "guac"),
+  cfa("Chicken nuggets", "8 pieces, no dip", 113, 250, "nuggets"),
+  mc("Big Mac", "1 burger, no sides", 580, "double"),
+  inn("Strawberry shake", "1 shake (15 US fl oz)", "444 mL", 610, "pinkShake"),
+  panda("Fried rice", "1 side (12 oz)", 340, 610, "friedRice"),
+  cfa("Chocolate chunk cookie", "1 whole cookie", 78, 370, "cookie"),
+  chip("Tortilla chips", "1 whole regular bag", 113, 540, "chips"),
+  mc("McChicken", "1 sandwich, no sides", 390, "sandwich"),
+  panda("Broccoli beef", "1 entrée, no sides", 179, 190, "beef"),
+  cfa("Hash browns", "1 small order", 77, 270, "hash"),
+  inn("Cheeseburger", "1 burger with onion", 229, 430, "burger"),
+  chip("Cilantro-lime white rice", "1 scoop (4 oz)", 113, 210, "rice"),
+  panda("Chicken egg roll", "1 roll, no dip", 78, 200, "roll"),
+  cfa(
+    "Grilled chicken club",
+    "1 sandwich with Colby Jack",
+    237,
+    520,
+    "sandwich",
+  ),
+  mc("French fries", "1 small order, no dip", 230, "fries"),
+  panda("Kung pao chicken", "1 entrée, no sides", 190, 270, "chicken"),
+  cfa("Cookies & cream shake", "1 whole milkshake", 409, 630, "shake"),
+  chip("Black beans", "1 scoop (4 oz)", 113, 130, "beans"),
+  cfa("Chick-n-Minis", "4 mini sandwiches", 127, 360, "minis"),
+  panda("Chow mein", "1 side (12 oz)", 340, 520, "noodles"),
+  mc("Filet-O-Fish", "1 sandwich, no sides", 380, "sandwich"),
+  cfa("Berry parfait", "1 cup with granola", 206, 270, "yogurt"),
+  chip("Chicken", "1 scoop, grilled", 113, 180, "chicken"),
+  inn("French fries", "1 regular order", 125, 360, "fries"),
+  panda("Honey walnut shrimp", "1 entrée, no sides", 125, 340, "shrimp"),
+  cfa("Mac & cheese", "1 medium side", 227, 450, "mac"),
+  mc("Quarter Pounder with Cheese", "1 burger, no sides", 520, "burger"),
+  panda("Super greens", "1 side (10 oz)", 283, 180, "greens"),
+  cfa("Hash brown burrito", "1 burrito with nuggets", 304, 700, "wrap"),
+  chip("Queso blanco", "1 regular side (4 oz)", 113, 240, "cream"),
+  inn("Chocolate shake", "1 shake (15 US fl oz)", "444 mL", 610, "brownShake"),
+  panda("Beijing beef", "1 entrée, no sides", 159, 480, "beef"),
+  cfa("Chicken biscuit", "1 breakfast sandwich", 153, 460, "sandwich"),
+  chip("Fresh tomato salsa", "1 scoop (4 oz)", 113, 25, "salsa"),
+  panda("Chicken potstickers", "3 pieces, no dip", 94, 160, "dumplings"),
+  mc("McDouble", "1 burger, no sides", 390, "double"),
+  cfa("Fruit cup", "1 medium cup", 125, 70, "fruit"),
+  panda("Teriyaki chicken", "1 entrée, grilled", 173, 280, "chicken"),
+  chip("Barbacoa", "1 scoop of shredded beef", 113, 170, "beef"),
+  cfa("Fudge brownie", "1 whole brownie", 85, 370, "brownie"),
+  inn("Hamburger", "1 burger with onion", 209, 360, "hamburger"),
+  panda("Vegetable spring rolls", "2 rolls, no dip", 99, 240, "rolls"),
+  cfa("Grilled nuggets", "8 pieces, no dip", 95, 130, "nuggets"),
+  chip("Chili-corn salsa", "1 scoop (4 oz)", 113, 80, "corn"),
+  mc("Sausage McMuffin with Egg", "1 breakfast sandwich", 480, "muffin"),
+  panda("White steamed rice", "1 side (12 oz)", 340, 570, "rice"),
+  cfa("Chicken noodle soup", "1 cup, no crackers", 252, 190, "soup"),
+  chip("Carnitas", "1 scoop of shredded pork", 113, 210, "chicken"),
+  inn("Vanilla shake", "1 shake (15 US fl oz)", "444 mL", 590, "shake"),
+  panda("Cream cheese rangoon", "3 pieces, no dip", 68, 190, "dumplings"),
+  cfa("Spicy chicken sandwich", "1 sandwich, no sides", 188, 450, "sandwich"),
+  chip("Fajita vegetables", "1 scoop (2 oz)", 57, 20, "greens"),
+  panda(
+    "Honey sesame chicken",
+    "1 entrée, no sides",
+    176,
+    420,
+    "orangeChicken",
+  ),
+  cfa("Chick-n-Strips", "3 strips, no dip", 136, 310, "strips"),
+  chip("Sofritas", "1 scoop of seasoned tofu", 113, 150, "orangeChicken"),
+  cfa("Hash brown scramble", "1 bowl with sausage", 212, 480, "friedRice"),
+];
+
+export const foodModes = ["Mixed", "Fast food", "Everyday"] as const;
+export type FoodMode = (typeof foodModes)[number];
+export type Menu = {
+  mode: FoodMode;
+  everyday: number;
+  fast: number;
+  nextFast?: boolean;
+  legacy?: boolean;
+};
+
+// Keep an estimate already entered on an older, fruit-only round paired
+// with its original weight and calories. New rounds use household measures.
+const fromFDA = (name: string) => everyday.find((f) => f.name === name)!;
+const previous = [
+  fromFDA("Banana"),
+  fda("California avocado", "Slices, no skin or pit", 30, 50, "guac"),
+  fromFDA("Grapes"),
+  fda("Lemon", "1 medium lemon, peeled", 58, 15, "citrus"),
+  fromFDA("Kiwi"),
+  fda("Cantaloupe", "Melon cubes, no rind", 134, 50, "orange"),
+  fromFDA("Grapefruit"),
+  fda("Honeydew melon", "Melon cubes, no rind", 134, 50, "melon"),
+];
+export function menuFor(p: Play): Menu {
+  return (
+    p.menu ?? {
+      mode: "Mixed",
+      everyday: 0,
+      fast: 0,
+      legacy: !!(p.q.input || p.q.feedback),
+    }
+  );
+}
+
+export function currentFood(p: Play) {
+  const { mode, everyday: home, fast, legacy, nextFast } = menuFor(p);
+  const restaurant = mode === "Fast food" || (mode === "Mixed" && !!nextFast);
+  if (legacy)
+    return { food: previous[p.q.round % previous.length], restaurant: false };
+  return {
+    food: restaurant
+      ? fastFood[fast % fastFood.length]
+      : everyday[home % everyday.length],
+    restaurant,
+  };
+}
+
+export function setEstimate(p: Play, value: string) {
+  if (p.q.feedback) return;
+  p.menu = menuFor(p);
+  p.q.input = value.replace(/\D/g, "").slice(0, 4);
+}
+
+export function checkEstimate(p: Play) {
+  const { q } = p;
+  if (q.feedback || !q.input) return;
+  const { food } = currentFood(p);
+  const points = closeness(Number(q.input), food.kcal);
+  q.feedback = "+" + points + " pts";
+  p.score += points;
+}
+
+export function nextFood(p: Play, mode = menuFor(p).mode) {
+  const menu = menuFor(p);
+  if (!p.q.feedback && mode === menu.mode) return;
+  const { food, restaurant } = currentFood(p);
+  p.menu = { ...menu, mode, legacy: undefined };
+  if (p.q.feedback) {
+    // Only completed questions consume a place in their respective menu.
+    p.menu.nextFast = !restaurant;
+    if (!menu.legacy) {
+      if (restaurant) p.menu.fast++;
+      else p.menu.everyday++;
+    }
+    p.q = { ...puzzle(), round: p.q.round + 1 };
+  } else if (currentFood(p).food !== food) p.q.input = "";
+}

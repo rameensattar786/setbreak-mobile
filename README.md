@@ -38,6 +38,12 @@ Drag from anywhere on the board in the opposite direction of the shot. Pull fart
 
 Swipe up from the ball toward the hoop. A short swipe falls short. A longer, faster swipe can bank off the backboard. Aim diagonally as the starting spot changes. A clean swish earns three points, a basket off the rim or glass earns two, and consecutive baskets add up to three bonus points per shot. The circular arrow resets the run and keeps your best score.
 
+## Guess the Calories
+
+Choose **Mixed**, **Fast food** or **Everyday** during a rest. Read the amount under the food, type a calorie estimate or tap the 50-calorie controls, then check it for up to 100 points. An exact match earns 100. The score drops with the percentage error. The two menus track progress separately, so switching keeps your place. The [portion references](docs/references.md#guess-the-calories) and all 120 questions are bundled for offline play.
+
+Run `npm run test:calories` against the running web app to check the demo workout, scoring, resuming, phone layouts and timer expiry.
+
 ## Letter Lift
 
 Guess a five-letter word in six tries. A check means the letter is in place, an arrow means it belongs elsewhere, and a dash marks an unused letter. The keyboard keeps the strongest clue for each letter. After two misses, you can spend one point to reveal the first letter. Use the on-screen keys or a physical keyboard on the web.

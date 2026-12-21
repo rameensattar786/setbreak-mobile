@@ -1,3 +1,4 @@
+import type { Menu } from "./foods";
 import { tee, type Golf } from "./golf";
 import { basket } from "./arcade";
 import { tower } from "./tower";
@@ -21,6 +22,7 @@ export type Play = {
   golfBests?: number[];
   court: ReturnType<typeof basket>;
   stack: ReturnType<typeof tower>;
+  menu?: Menu;
   q: ReturnType<typeof puzzle>;
 };
 export function recordHole(play: Play, index: number, strokes: number) {

@@ -10,16 +10,6 @@ export const muscles = [
   ["abs", "Abdominals", "front"],
   ["trapezius", "Trapezius", "back"],
 ] as const;
-export const foods = [
-  ["🍌", "Banana", "1 medium", 126, 110],
-  ["🥑", "California avocado", "⅕ medium", 30, 50],
-  ["🍇", "Grapes", "¾ cup", 126, 90],
-  ["🍋", "Lemon", "1 medium", 58, 15],
-  ["🥝", "Kiwi", "2 medium", 148, 90],
-  ["🍈", "Cantaloupe", "¼ medium", 134, 50],
-  ["🍊", "Grapefruit", "½ medium", 154, 60],
-  ["🍈", "Honeydew", "⅒ medium", 134, 50],
-] as const;
 export const quiz = [
   [
     "How many heads form the biceps brachii?",

@@ -2,15 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
 import { bodyBack } from "react-native-body-highlighter/dist/assets/bodyBack";
-import {
-  muscles,
-  foods,
-  closeness,
-  marks,
-  sequence,
-  quiz,
-  targets,
-} from "../src/puzzles";
+import { muscles, marks, sequence, quiz, targets } from "../src/puzzles";
 import { games, retry, canPlay, launch } from "../src/games";
 import {
   basket,
@@ -234,10 +226,6 @@ test("local question rounds, estimates, distractors and duplicate letters", () =
   assert.ok(
     quiz.every((q) => q.length === 6 && new Set(q.slice(1, 4)).size === 3),
   );
-  for (const f of foods) {
-    assert.equal(closeness(f[4], f[4]), 100);
-    assert.equal(closeness(0, f[4]), 0);
-  }
   assert.deepEqual(marks("APPLE", "ALLEY"), ["✓", "↔", "–", "↔", "–"]);
   assert.deepEqual(marks("LEVEL", "EERIE"), ["↔", "✓", "–", "–", "–"]);
   assert.ok(targets.every((w) => w.length === 5));
