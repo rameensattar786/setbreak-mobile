@@ -1,14 +1,12 @@
 import React from "react";
-import { View } from "react-native";
-import { B } from "./ui";
 import { CalorieGame } from "./CalorieGame";
 import { Court } from "./Court";
-import { Challenges } from "./Challenges";
+import { TriviaGame } from "./TriviaGame";
 import { LetterLift } from "./LetterLift";
 import { RepdokuGame } from "./RepdokuGame";
 import { GolfCourse } from "./GolfCourse";
 import { TowerStack } from "./TowerStack";
-import { canPlay, retry, type Game } from "./games";
+import { canPlay, type Game } from "./games";
 import type { State } from "./workout";
 
 export function Playfield({
@@ -46,10 +44,5 @@ export function Playfield({
     return <CalorieGame p={p} act={act} endRest={endRest} />;
   if (g === "Letter Lift")
     return <LetterLift p={p} act={act} endRest={endRest} />;
-  return (
-    <View style={{ gap: 10 }}>
-      <Challenges g={g} p={p} act={act} />
-      <B kind="plain" title="Retry" on={() => act(() => retry(p, g))} />
-    </View>
-  );
+  return <TriviaGame p={p} act={act} endRest={endRest} />;
 }

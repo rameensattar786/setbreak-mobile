@@ -3,9 +3,16 @@
 - [Designeer](https://designeer.xyz/) and its [compact island reference](https://designeer.xyz/finds/sanyampunia-2109917817554575744) informed a stable timer position and a small progress arc. The reference page was accessible as HTML. The original motion clip was not validated frame by frame.
 - [Dribbble fitness examples](https://dribbble.com/search/fitness-app) included [Emote's training flow](https://dribbble.com/shots/27281991-Fitness-Training-App), [VibeMove](https://dribbble.com/shots/27013671-Fitness-Mobile-App-Design-VibeMove) and [PowerPeak](https://dribbble.com/shots/26144127-PowerPeak-Fitness-Mobile-App-Design). A single workout action, compact exercise labels and separate progress detail keep the active log readable.
 - [Musemind's dark dashboard](https://dribbble.com/shots/27518826-Fitness-Tracker-App-UI-Design-Dark-Mode-Health-Dashboard) informed the charcoal surfaces, one-week strip and large numbers. Lime marks the next action. Orange indicates the final five seconds. The lifting plate is drawn in SVG. No reference screenshots are bundled.
-- The front and rear muscle paths use [react-native-body-highlighter](https://www.npmjs.com/package/react-native-body-highlighter) 3.2.0, MIT. Both sides use the same answer ID. The simplified superficial groups are for a game. They have not been clinically validated. See [OpenStax upper limb](https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs) and [lower limb](https://openstax.org/books/anatomy-and-physiology/pages/11-6-muscles-of-the-pelvic-girdle-and-lower-limbs) for anatomy and trivia.
-- [NCBI muscle contraction](https://www.ncbi.nlm.nih.gov/sites/books/NBK537140/) and [NIH nutrition basics](https://wellnessatnih.ors.od.nih.gov/Documents/Wellness-Workshop-Meal-Prep-Works-op-508.pdf) inform the training and nutrition questions.
 - The local five-letter list is filtered from [an-array-of-english-words](https://www.npmjs.com/package/an-array-of-english-words) 2.0.0. Puzzle answers use a separate curated list. The interface uses Manrope. See the bundled notices in [licenses](../licenses/).
+
+## Fitness Trivia
+
+The questions and explanations are written for the game. These references cover the terminology and facts behind the six topics.
+
+- Muscle actions and training terms draw on [skeletal muscle anatomy](https://pressbooks-dev.oer.hawaii.edu/anatomyandphysiology2021/chapter/11-skeletal-muscle-anatomy/), [muscle contraction physiology](https://www.ncbi.nlm.nih.gov/books/NBK537140/) and [the rotator cuff](https://my.clevelandclinic.org/health/diseases/rotator-cuff).
+- Exercises, equipment and workout formats use the [ACE Exercise Library](https://www.acefitness.org/resources/everyone/exercise-library/) and [CrossFit terminology](https://www.crossfit.com/essentials/crossfit-terms-explained).
+- Food and nutrition questions use the [FDA label guide](https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label), [USADA nutrition guide](https://www.usada.org/athletes/substances/nutrition-guide/) and [NIH vitamin D fact sheet](https://ods.od.nih.gov/factsheets/VitaminD-HealthProfessional/).
+- The cardio set uses the [CDC talk test](https://www.cdc.gov/physical-activity-basics/measuring/index.html), [Concept2 rowing sequence](https://www.concept2.com/training/rowing-technique), [500 m splits](https://www.concept2.com/blog/500m-split-what-does-it-mean), [VO₂ max](https://health.clevelandclinic.org/what-is-vo2-max-and-how-to-calculate-it) and [World Athletics marathon distance](https://www.worldathletics.org/en/disciplines/road-running/marathon).
 
 ## Guess the Calories
 

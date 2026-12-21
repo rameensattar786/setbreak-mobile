@@ -67,7 +67,7 @@ const assert = require("node:assert/strict");
     await p.setViewportSize({ width: 393, height: 852 });
     await tap("Complete set 1");
     await snap("picker");
-    assert.equal(await p.getByText("Tournament").count(), 0);
+    assert.equal(await p.getByText(/Tournament|Muscle Anatomy/).count(), 0);
     await tap("Mini Golf");
     await snap("golf");
     await p.mouse.move(155, 450);
@@ -134,8 +134,7 @@ const assert = require("node:assert/strict");
       ["Basketball Flick", "swipe"],
       ["Tower Stack", "stack"],
       ["Repdoku", "repdoku"],
-      ["Muscle Anatomy", "body"],
-      ["Fitness Trivia", "Two"],
+      ["Fitness Trivia", "trivia"],
       ["Guess the Calories", "food"],
       ["Letter Lift", "letters"],
     ]) {
@@ -155,9 +154,9 @@ const assert = require("node:assert/strict");
           await p.getByTestId("rep-22").click();
           await check("1 / 5");
           break;
-        case "body":
-          await p.mouse.click(158, 332);
-          await check(/Correct · Biceps/);
+        case "trivia":
+          await p.getByTestId("answer-0").click();
+          await check("Next question");
           break;
         case "food":
           await p.getByLabel("Calorie estimate").fill("110");

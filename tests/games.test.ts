@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
-import { bodyBack } from "react-native-body-highlighter/dist/assets/bodyBack";
-import { muscles, marks, quiz, targets } from "../src/puzzles";
+import { marks, targets } from "../src/puzzles";
 import { games, retry, canPlay, launch, restoreGames } from "../src/games";
 import {
   basket,
@@ -208,24 +206,12 @@ test("original flat saves retain height, position and score after upgrade", () =
   assert.deepEqual(top(s), { x: -25, z: -50, w: 75, d: 100 });
   assert.equal(upgradeTower(s), s);
 });
-test("anatomy answer regions have paired or common SVG paths on the displayed side", () => {
-  for (const [slug, , side] of muscles) {
-    const p = (side === "front" ? bodyFront : bodyBack).find(
-      (x) => x.slug === slug,
-    )?.path;
-    assert.ok(p?.common?.length || (p?.left?.length && p?.right?.length), slug);
-  }
-});
-test("local trivia questions, distractors and duplicate letters", () => {
-  assert.equal(new Set(quiz.map((q) => q[0])).size, quiz.length);
-  assert.ok(
-    quiz.every((q) => q.length === 6 && new Set(q.slice(1, 4)).size === 3),
-  );
+test("letter feedback respects duplicate letters", () => {
   assert.deepEqual(marks("APPLE", "ALLEY"), ["✓", "↔", "–", "↔", "–"]);
   assert.deepEqual(marks("LEVEL", "EERIE"), ["↔", "✓", "–", "–", "–"]);
   assert.ok(targets.every((w) => w.length === 5));
 });
-test("retiring a game preserves the rest deadline and other saved games", () => {
+test("removing Muscle Anatomy preserves the rest deadline and other saved games", () => {
   const s = fresh();
   const rest = {
     id: "test",
@@ -241,10 +227,10 @@ test("retiring a game preserves the rest deadline and other saved games", () => 
   saved.score = s.best.Repdoku = 50;
   s.settings.favorites = ["Repdoku"];
   const old = JSON.parse(JSON.stringify(s));
-  old.settings.favorites.push("Retired");
-  old.settings.auto = old.last = old.rest.game = "Retired";
-  old.best.Retired = 80;
-  old.games.Retired = saved;
+  old.settings.favorites.push("Muscle Anatomy");
+  old.settings.auto = old.last = old.rest.game = "Muscle Anatomy";
+  old.best["Muscle Anatomy"] = 80;
+  old.games["Muscle Anatomy"] = saved;
   restoreGames(old);
   delete s.last;
   delete s.rest.game;

@@ -26,6 +26,7 @@ import {
   ChartNoAxesCombined,
   Layers,
   Grid2X2,
+  Brain,
   ArrowUp,
   ArrowDown,
   Trash2,
@@ -89,6 +90,7 @@ import { Island } from "../src/Island";
 import { RestCountdown } from "../src/RestCountdown";
 import { Playfield } from "../src/Playfield";
 import { holes, scorecard } from "../src/golf";
+import { totalQuestions } from "../src/trivia";
 import { upgradeTower } from "../src/tower";
 import { upgradeCourt } from "../src/arcade";
 const tabs = ["Today", "Split", "Progress"] as const;
@@ -618,16 +620,7 @@ function Dashboard({ restart }: { restart: () => void }) {
     const g = r.game,
       remain = (left ?? 0) / 1000,
       mode = r.mode,
-      gameHasHeader =
-        mode === "game" &&
-        awake &&
-        (g === "Mini Golf" ||
-          g === "Tower Stack" ||
-          g === "Basketball Flick" ||
-          g === "Guess the Calories" ||
-          g === "Repdoku" ||
-          g === "Letter Lift") &&
-        !!s.games[g],
+      gameHasHeader = mode === "game" && awake && g && !!s.games[g],
       origin = r.origin.split("-").map(Number),
       lastMove = a?.moves[origin[0]],
       entry = lastMove?.rows[origin[1]];
@@ -717,6 +710,8 @@ function Dashboard({ restart }: { restart: () => void }) {
                     <Layers size={18} color={c.lime} />
                   ) : x === "Repdoku" ? (
                     <Grid2X2 size={18} color={c.lime} />
+                  ) : x === "Fitness Trivia" ? (
+                    <Brain size={18} color={c.lime} />
                   ) : (
                     <Tag>{String(i + 1).padStart(2, "0")}</Tag>
                   )}
@@ -726,6 +721,15 @@ function Dashboard({ restart }: { restart: () => void }) {
                       <Hint>
                         {scorecard(s.games[x]?.golf.card).count} of{" "}
                         {holes.length} holes this workout
+                      </Hint>
+                    ) : x === "Fitness Trivia" ? (
+                      <Hint>
+                        {s.games[x]?.trivia
+                          ? "Question " +
+                            (s.games[x].trivia.at + 1) +
+                            " of " +
+                            totalQuestions
+                          : totalQuestions + " questions · 6 topics"}
                       </Hint>
                     ) : x === "Repdoku" ? (
                       <Hint>

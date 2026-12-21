@@ -2,6 +2,7 @@ import type { Menu } from "./foods";
 import { migrateCourse, tee, type Golf } from "./golf";
 import { basket } from "./arcade";
 import { tower } from "./tower";
+import { startTrivia, type Trivia } from "./trivia";
 import { puzzle } from "./puzzles";
 import { repRound, type RepRound } from "./repdoku";
 import type { State, Rest } from "./workout";
@@ -10,7 +11,6 @@ export const games = [
   "Basketball Flick",
   "Tower Stack",
   "Repdoku",
-  "Muscle Anatomy",
   "Fitness Trivia",
   "Guess the Calories",
   "Letter Lift",
@@ -46,6 +46,8 @@ function restoreGolf(s: State) {
 // A saved rest may point to a game that no longer ships with the app.
 export function restoreGames(s: State) {
   restoreGolf(s);
+  const trivia = s.games["Fitness Trivia"];
+  if (trivia) startTrivia(trivia);
   const { settings, rest } = s;
   const available = (name: string) => games.some((game) => game === name);
   settings.favorites = settings.favorites.filter(available);
@@ -68,6 +70,7 @@ export type Play = {
   court: ReturnType<typeof basket>;
   stack: ReturnType<typeof tower>;
   menu?: Menu;
+  trivia?: Trivia;
   rep?: RepRound;
   q: ReturnType<typeof puzzle>;
 };
@@ -88,6 +91,7 @@ export function launch(s: State, r: Rest, g: Game) {
   s.last = r.game = g;
   r.mode = "game";
   const p = (s.games[g] ??= createPlay());
+  if (g === "Fitness Trivia") startTrivia(p);
   if (g === "Repdoku") p.rep ??= repRound();
   return p;
 }

@@ -46,6 +46,12 @@ The ball needs to be rolling slowly when it reaches the rim. A fast shot skips o
 
 Swipe up from the ball toward the hoop. A short swipe falls short. A longer, faster swipe can bank off the backboard. Aim diagonally as the starting spot changes. A clean swish earns three points, a basket off the rim or glass earns two, and consecutive baskets add up to three bonus points per shot. The circular arrow resets the run and keeps your best score.
 
+## Fitness Trivia
+
+Pick one of three answers to earn a point. The kettlebell host reveals the correct answer and a short explanation. Tap **Next question** when ready. Each deck has 150 questions across training, muscles, equipment, exercises, nutrition and cardio.
+
+Each question appears once per deck, including ones you miss. The current card, choices, answer and score stay on this browser or app installation between sets and workouts. The demo uses a separate tab session. **Shuffle all questions** becomes available after the final answer and starts a new score. Resetting all app data also clears Trivia.
+
 ## Guess the Calories
 
 Choose **Mixed**, **Fast food** or **Everyday** during a rest. Read the amount under the food, type a calorie estimate or tap the 50-calorie controls, then check it for up to 100 points. An exact match earns 100. The score drops with the percentage error. The two menus track progress separately, so switching keeps your place. The [portion references](docs/references.md#guess-the-calories) and all 120 questions are bundled for offline play.
