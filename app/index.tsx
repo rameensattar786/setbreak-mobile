@@ -48,7 +48,7 @@ import {
 import {
   type Session,
   type Lift,
-  library,
+  addMove,
   calendarDay,
   recordSchedule,
   workoutStreak,
@@ -70,12 +70,15 @@ import {
   newRow,
   running,
 } from "../src/workout";
-import { games, type Game, launch } from "../src/games";
+import { SplitSetup } from "../src/SplitSetup";
+import { ExercisePicker } from "../src/ExercisePicker";
+import { matchName, makeLift, needsSetup, recommended } from "../src/plans";
+import { games, type Game, launch, countdownMs } from "../src/games";
 import { isDemo, read, reset, watchReset, write } from "../src/storage";
 import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
 import { Playfield } from "../src/Playfield";
-import { migrateCourse, relative } from "../src/golf";
+import { migrateCourse } from "../src/golf";
 import { upgradeTower } from "../src/tower";
 import { upgradeCourt } from "../src/arcade";
 const tabs = ["Today", "Split", "Progress"] as const;
@@ -85,6 +88,8 @@ type Page =
   | "Reset"
   | "Day"
   | "Exercises"
+  | "AddMove"
+  | "Setup"
   | "Workout"
   | "Review"
   | "Summary"
@@ -235,8 +240,10 @@ function Dashboard({ restart }: { restart: () => void }) {
   const today = (new Date(Date.now()).getDay() + 6) % 7;
   const [draft, adjust] = useState({ weight: "", reps: "", done: true });
   const [day, pick] = useState(today),
-    [page, setPage] = useState<Page>(s.active ? "Workout" : "Today"),
-    [query, search] = useState(""),
+    [page, setPage] = useState<Page>(
+      s.active ? "Workout" : needsSetup(s) ? "Setup" : "Today",
+    ),
+    [building, setBuilding] = useState(false),
     [open, expand] = useState(false),
     [index, focus] = useState(() =>
       s.active ? Math.max(0, next(s.active)[0]) : 0,
@@ -261,12 +268,15 @@ function Dashboard({ restart }: { restart: () => void }) {
       );
     }
   }, [s]);
-  const go = (to: Page) => {
+  const top = () => {
     Keyboard.dismiss();
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const go = (to: Page) => {
+    top();
     setPage(to);
     expand(false);
     correct(-1);
-    scroll.current?.scrollTo({ y: 0, animated: false });
   };
   function resetEverything() {
     try {
@@ -289,7 +299,8 @@ function Dashboard({ restart }: { restart: () => void }) {
     left = live ? Math.max(0, live.end - clock) : undefined,
     offer = allowance(r, clock);
   const inLog = page === "Workout",
-    onRest = !!live && live.mode !== "log" && inLog;
+    onRest = !!live && live.mode !== "log" && inLog,
+    countdown = onRest && left !== undefined && left <= countdownMs;
   const { fontScale, width } = useViewport();
   const reconcileNow = useCallback(() => {
     const now = Date.now(),
@@ -341,12 +352,17 @@ function Dashboard({ restart }: { restart: () => void }) {
   useEffect(() => {
     if (!a || !awake) return;
     const id = setInterval(reconcileNow, r ? 160 : 1000);
+    const pause =
+      r && !r.expired && r.end - countdownMs > Date.now()
+        ? setTimeout(reconcileNow, r.end - countdownMs - Date.now())
+        : undefined;
     const alarm =
       r && !r.expired
         ? setTimeout(reconcileNow, Math.max(0, r.end - Date.now()))
         : undefined;
     return () => {
       clearInterval(id);
+      clearTimeout(pause);
       clearTimeout(alarm);
     };
   }, [a, r, r?.end, r?.expired, awake, reconcileNow]);
@@ -380,7 +396,11 @@ function Dashboard({ restart }: { restart: () => void }) {
       Keyboard.dismiss();
       scroll.current?.scrollTo({ y: 0, animated: false });
     }
-  }, [onRest, restMode]);
+    if (countdown) {
+      expand(false);
+      save();
+    }
+  }, [onRest, restMode, countdown, save]);
   const showTabs = tabs.some((t) => page === t);
   function modify(fn: () => void) {
     fn();
@@ -390,15 +410,22 @@ function Dashboard({ restart }: { restart: () => void }) {
     pick(i);
     go("Day");
   }
-  function add(name: string) {
-    const id = name.trim().toLowerCase();
-    if (!id || d.lifts.some((x) => x.id === id)) return;
-    if (![...library, ...s.custom].some((x) => x.toLowerCase() === id))
-      s.custom.push(name.trim());
-    d.training = true;
-    d.lifts.push({ id, name: name.trim(), sets: 3, target: "8–10" });
+  function add(name: string, remember: boolean) {
+    const active = page === "AddMove";
+    const existing = matchName(s, name);
+    const lift = makeLift(existing ?? name);
+    if (!lift.id) return;
+    if (active) {
+      if (!a || !addMove(s, lift, remember)) return;
+      focus(a.moves.length - 1);
+    } else {
+      if (d.lifts.some((x) => x.id === lift.id)) return;
+      d.training = true;
+      d.lifts.push(lift);
+    }
+    if (!existing) s.custom.push(lift.name);
     save();
-    go("Day");
+    go(active ? "Workout" : "Day");
   }
   function run() {
     if (!s.active) start(s, d, Date.now());
@@ -414,7 +441,13 @@ function Dashboard({ restart }: { restart: () => void }) {
     go("Workout");
   }
   function play(g: Game) {
-    if (!r || !running(r, Date.now()) || !cfg.games) return;
+    if (
+      !r ||
+      !running(r, Date.now()) ||
+      r.end - Date.now() <= countdownMs ||
+      !cfg.games
+    )
+      return;
     launch(s, r, g);
     save();
     expand(false);
@@ -511,17 +544,6 @@ function Dashboard({ restart }: { restart: () => void }) {
               : "exercises"}{" "}
             · {count(x)} completed {count(x) === 1 ? "set" : "sets"}
           </Hint>
-          {x.course && (
-            <T>
-              Tournament {x.course.golf.card.length}/18 ·{" "}
-              {relative(x.course.golf)} vs par
-            </T>
-          )}
-          {x.course?.golf.card.map((v, i) => (
-            <Hint key={i}>
-              Hole {i + 1} · {v} strokes
-            </Hint>
-          ))}
         </View>
         {x.moves.map((l) => (
           <View style={st.card} key={l.id}>
@@ -547,6 +569,56 @@ function Dashboard({ restart }: { restart: () => void }) {
   }
   function renderRest() {
     if (!r || !live) return null;
+    if (countdown && a && mi >= 0) {
+      const seconds = Math.ceil((left ?? 0) / 1000);
+      return (
+        <View style={{ alignItems: "center", gap: 18, paddingTop: 36 }}>
+          <Tag>{r.mode === "game" ? "GAME PAUSED" : "REST ENDING"}</Tag>
+          <View
+            style={{
+              width: 210,
+              height: 210,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Svg width={210} height={210} style={{ position: "absolute" }}>
+              <Circle
+                cx={105}
+                cy={105}
+                r={97}
+                fill={c.card}
+                stroke={c.tile}
+                strokeWidth={8}
+              />
+              <Circle
+                cx={105}
+                cy={105}
+                r={97}
+                fill="none"
+                stroke={c.orange}
+                strokeWidth={8}
+                strokeLinecap="round"
+                strokeDasharray={610}
+                strokeDashoffset={610 * (1 - (left ?? 0) / countdownMs)}
+                rotation={-90}
+                origin="105,105"
+              />
+            </Svg>
+            <T z={100} testID="rest-countdown" accessibilityLiveRegion="polite">
+              {seconds}
+            </T>
+          </View>
+          <View style={{ gap: 4, alignItems: "center" }}>
+            <Tag>UP NEXT · SET {ri + 1}</Tag>
+            <T z={26} style={st.center}>
+              {a.moves[mi].name}
+            </T>
+          </View>
+          <B kind="dim" title="End rest" on={endRest} />
+        </View>
+      );
+    }
     const g = r.game,
       remain = (left ?? 0) / 1000,
       mode = r.mode,
@@ -702,8 +774,36 @@ function Dashboard({ restart }: { restart: () => void }) {
     );
   }
   function workout() {
-    if (!a || !m) return null;
+    if (!a) return null;
     if (onRest) return renderRest();
+    const addButton = (
+      <B
+        kind={m ? "card" : "lime"}
+        title="Add exercise"
+        icon={<Plus size={18} color={m ? c.lime : c.ink} />}
+        on={() => go("AddMove")}
+      />
+    );
+    if (!m)
+      return (
+        <>
+          <Row style={st.between}>
+            <B
+              label="Minimize workout"
+              icon={<ChevronLeft {...muted} />}
+              on={() => go("Today")}
+            />
+            <B title="Finish" on={() => go("Review")} />
+          </Row>
+          <Tag>FIRST EXERCISE</Tag>
+          <T z={30}>{a.title}</T>
+          <Hint>
+            Add exercises as you train. You can save them to this day for next
+            week.
+          </Hint>
+          {addButton}
+        </>
+      );
     const compact = fontScale > 1.23 || width < 355;
     const target = mi === index ? ri : m.rows.findIndex((e) => !e.done);
     const visibleRows = m.rows.map((e, i) => ({ e, i }));
@@ -780,7 +880,12 @@ function Dashboard({ restart }: { restart: () => void }) {
             </Row>
           </View>
         )}
-        <T z={30}>{m.name}</T>
+        <Row style={st.between}>
+          <T style={st.flex} z={width < 360 ? 19 : 23}>
+            {m.name}
+          </T>
+          {addButton}
+        </Row>
         <Hint>
           {index + 1} of {a.moves.length} / {m.target} reps /{" "}
           {time(m.rest ?? cfg.duration)} rest
@@ -976,6 +1081,8 @@ function Dashboard({ restart }: { restart: () => void }) {
             }
             kind={index === j ? "dim" : "card"}
             on={() => {
+              a.currentMove = j;
+              save();
               focus(j);
               go("Workout");
             }}
@@ -986,6 +1093,37 @@ function Dashboard({ restart }: { restart: () => void }) {
   }
   function body() {
     switch (page) {
+      case "Setup": {
+        const replace = s.plan.some(
+          (d) => d.training || d.title || d.lifts.length,
+        );
+        return (
+          <SplitSetup
+            today={today}
+            replace={replace}
+            top={top}
+            onCancel={() => {
+              if (!replace) {
+                s.setupDone = true;
+                save();
+              }
+              go(replace ? "Split" : "Today");
+            }}
+            onDone={(plan, build) => {
+              if (s.active) return;
+              s.plan = plan;
+              s.setupDone = true;
+              save();
+              const first = days
+                .map((_, i) => (today + i) % 7)
+                .find((i) => plan[i].training);
+              pick(first ?? today);
+              setBuilding(build);
+              go(build ? "Split" : "Today");
+            }}
+          />
+        );
+      }
       case "Today": {
         const now = Date.now();
         const streak = workoutStreak(s, now);
@@ -1075,24 +1213,26 @@ function Dashboard({ restart }: { restart: () => void }) {
                 {d.training
                   ? d.title || days[day]
                   : d.title ||
-                    (s.plan.some((x) => x.lifts.length)
+                    (s.plan.some((x) => x.training)
                       ? "Rest day"
                       : "No plan yet")}
               </T>
               <Hint>
                 {d.training
-                  ? d.lifts.length +
-                    (d.lifts.length === 1
-                      ? " exercise  ·  "
-                      : " exercises  ·  ") +
-                    d.lifts.reduce((n, l) => n + l.sets, 0) +
-                    " sets"
+                  ? !d.lifts.length
+                    ? "Add exercises as you train"
+                    : d.lifts.length +
+                      (d.lifts.length === 1
+                        ? " exercise  ·  "
+                        : " exercises  ·  ") +
+                      d.lifts.reduce((n, l) => n + l.sets, 0) +
+                      " sets"
                   : "Weekly split"}
               </Hint>
             </View>
             {a ? (
               <B title={"Resume " + a.title} kind="lime" on={run} />
-            ) : d.training && d.lifts.length ? (
+            ) : d.training ? (
               <B title="Start workout" kind="lime" on={run} />
             ) : (
               <B
@@ -1106,7 +1246,7 @@ function Dashboard({ restart }: { restart: () => void }) {
               />
             )}
             <Streak value={streak} training={s.plan[today].training} />
-            {d.training && d.lifts.length ? (
+            {d.training ? (
               <>
                 <Row style={st.between}>
                   <T z={20}>Exercises</T>
@@ -1139,7 +1279,29 @@ function Dashboard({ restart }: { restart: () => void }) {
         return (
           <>
             <T z={34}>Weekly split</T>
-            <Hint>Repeats every week</Hint>
+            <Hint>
+              {building
+                ? "Open a day to choose exercises. Leave it empty to add them while training."
+                : "Repeats every week"}
+            </Hint>
+            {building && (
+              <B
+                title="Done planning"
+                kind="lime"
+                on={() => {
+                  setBuilding(false);
+                  go("Today");
+                }}
+              />
+            )}
+            {!a && (
+              <B
+                title="Choose a split"
+                icon={<Layers color={c.lime} size={18} />}
+                on={() => go("Setup")}
+              />
+            )}
+
             {s.plan.map((x, i) => (
               <Pressable
                 key={i}
@@ -1185,15 +1347,26 @@ function Dashboard({ restart }: { restart: () => void }) {
                 <B
                   title="Add exercise"
                   kind="lime"
-                  on={() => {
-                    search("");
-                    go("Exercises");
-                  }}
+                  on={() => go("Exercises")}
                 />
+                {!d.lifts.length && !!recommended(d.title).length && (
+                  <B
+                    title="Use suggested exercises"
+                    on={() =>
+                      modify(() => {
+                        d.lifts = recommended(d.title);
+                      })
+                    }
+                  />
+                )}
                 {d.lifts.map(editPlan)}
               </>
             )}
-            <B title="Done" kind="lime" on={() => go("Today")} />
+            <B
+              title="Done"
+              kind="lime"
+              on={() => go(building ? "Split" : "Today")}
+            />
             <B title="Copy to another day" on={() => go("Copy")} />
           </>
         );
@@ -1219,38 +1392,18 @@ function Dashboard({ restart }: { restart: () => void }) {
           </>
         );
       case "Exercises":
+      case "AddMove": {
+        const active = page === "AddMove" && !!a;
         return (
-          <>
-            <T z={30}>Add exercise</T>
-            <Field
-              placeholder="Search or create"
-              accessibilityLabel="Search exercises"
-              value={query}
-              onChangeText={search}
-            />
-            {!!query.trim() &&
-              ![...s.custom, ...library].some(
-                (x) => x.toLowerCase() === query.trim().toLowerCase(),
-              ) && (
-                <B
-                  title={"Create “" + query.trim() + "”"}
-                  kind="lime"
-                  on={() => add(query)}
-                />
-              )}
-            {[...s.custom, ...library]
-              .filter((x) => x.toLowerCase().includes(query.toLowerCase()))
-              .map((x) => (
-                <B
-                  key={x}
-                  disabled={d.lifts.some((l) => l.id === x.toLowerCase())}
-                  title={x}
-                  kind="card"
-                  on={() => add(x)}
-                />
-              ))}
-          </>
+          <ExercisePicker
+            s={s}
+            title={active ? a.title : d.title}
+            lifts={active ? a.moves : d.lifts}
+            active={active}
+            add={add}
+          />
         );
+      }
       case "Workout":
         return workout();
       case "Review":
@@ -1549,6 +1702,7 @@ function Dashboard({ restart }: { restart: () => void }) {
   const back: Partial<Record<Page, Page>> = {
     Day: "Split",
     Exercises: "Day",
+    AddMove: "Workout",
     Copy: "Day",
     Settings: "Today",
     Reset: "Settings",
@@ -1574,7 +1728,11 @@ function Dashboard({ restart }: { restart: () => void }) {
             <Island
               solid={opaque || cfg.solid}
               context={
-                mi < 0 ? "All sets logged" : a.moves[mi].name + " · " + (ri + 1)
+                !a.moves.length
+                  ? "Add your first exercise"
+                  : mi < 0
+                    ? "All sets logged"
+                    : a.moves[mi].name + " · " + (ri + 1)
               }
               left={left}
               total={
@@ -1609,7 +1767,10 @@ function Dashboard({ restart }: { restart: () => void }) {
             }}
           >
             <Rise
-              key={page + (onRest ? (restMode ?? "") : "")}
+              key={
+                page +
+                (countdown ? "countdown" : onRest ? (restMode ?? "") : "")
+              }
               style={{ gap: 14 }}
             >
               {body()}

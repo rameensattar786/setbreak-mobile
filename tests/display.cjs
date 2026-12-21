@@ -53,7 +53,7 @@ const base = process.env.TEST_URL || "http://localhost:8081";
       };
       try {
         await page.goto(base, { waitUntil: "networkidle", timeout: 90000 });
-        await byText("Plan workout").waitFor();
+        await byText("Choose a split").waitFor();
         await layout(!mobile);
         await snap(mobile ? "site-phone" : "site-desktop");
         await page.goto(new URL("/?session=demo", base).href, {
@@ -93,7 +93,7 @@ const base = process.env.TEST_URL || "http://localhost:8081";
         await byText(mobile ? "Twin Gates" : "Warp Bay").waitFor();
         assert.equal((await session()).end, deadline);
         await click("Exit demo");
-        await byText("Plan workout").waitFor();
+        await byText("Choose a split").waitFor();
         await layout(!mobile);
         assert.deepEqual(errors, []);
         console.log(

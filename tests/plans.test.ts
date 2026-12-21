@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fresh, addMove, start, next, complete, finish } from "../src/workout";
+import {
+  makeLift,
+  makePlan,
+  splits,
+  needsSetup,
+  exerciseNames,
+  focusGroups,
+  findExercises,
+  recommended,
+} from "../src/plans";
+
+test("First run offers a split without replacing existing workouts", () => {
+  const s = fresh();
+  assert.equal(needsSetup(s), true);
+  s.setupDone = true;
+  assert.equal(needsSetup(s), false);
+  delete s.setupDone;
+  s.plan[0].training = true;
+  assert.equal(needsSetup(s), false);
+  s.plan[0].training = false;
+  s.custom.push("Custom lift");
+  assert.equal(needsSetup(s), false);
+});
+test("Each template has seven days with relevant, independent routines", () => {
+  assert.deepEqual(
+    splits.map((s) => s.week.filter(Boolean).length),
+    [3, 4, 5, 6, 6, 3],
+  );
+  for (const { week } of splits) {
+    const plan = makePlan(week, true);
+    assert.equal(plan.length, 7);
+    for (const d of plan) {
+      assert.equal(d.training, d.lifts.length > 0);
+      const options = findExercises(d.title, "").flatMap((g) => g.names);
+      assert.ok(d.lifts.every((l) => options.includes(l.name) && l.sets === 3));
+      assert.equal(new Set(d.lifts.map((l) => l.id)).size, d.lifts.length);
+    }
+    const blank = makePlan(week, false);
+    assert.deepEqual(
+      blank.map((d) => d.training),
+      plan.map((d) => d.training),
+    );
+    assert.ok(blank.every((d) => !d.lifts.length));
+  }
+  const upper = makePlan(splits[1].week, true);
+  upper[0].lifts[0].sets = 4;
+  assert.equal(upper[3].lifts[0].sets, 3);
+});
+test("Day filters, multiple muscles, abbreviations and typed names", () => {
+  assert.ok(exerciseNames.length >= 200);
+  assert.equal(
+    new Set(exerciseNames.map((s) => s.toLowerCase())).size,
+    exerciseNames.length,
+  );
+  assert.deepEqual(focusGroups("Chest day"), ["Chest"]);
+  assert.deepEqual(focusGroups("Chest + Back"), ["Chest", "Back"]);
+  assert.ok(findExercises("Chest", "")[0].names.length >= 30);
+  assert.deepEqual(findExercises("Upper", "squat"), []);
+  assert.deepEqual(findExercises("Chest", "lat pulldown"), []);
+  assert.deepEqual(findExercises("Upper push", "leg press"), []);
+  assert.ok(
+    findExercises("Upper", "incline dumbbell press")[0].names.includes(
+      "Incline DB press",
+    ),
+  );
+  assert.ok(findExercises("Chest", "flies")[0].names.includes("Cable fly"));
+  assert.ok(
+    recommended("Push").some((l) => l.name === "Overhead rope extension"),
+  );
+  assert.ok(recommended("Push").some((l) => l.name === "Triceps pushdown"));
+  assert.equal(recommended("Custom day").length, 0);
+  assert.equal(makeLift("  My   Press ").id, "my press");
+});
+test("A blank day can be built during training. New moves survive reload and preserve the selected exercise", () => {
+  const s = fresh();
+  s.plan = makePlan(splits[0].week, false);
+  start(s, s.plan[1], 111);
+  assert.equal(s.active, undefined);
+  start(s, s.plan[0], 123);
+  assert.deepEqual(next(s.active!), [-1, -1]);
+  assert.ok(addMove(s, makeLift("Cable fly"), true));
+  assert.ok(addMove(s, makeLift("My press"), false));
+  assert.ok(!addMove(s, makeLift("MY PRESS"), true));
+  const saved = JSON.parse(JSON.stringify(s)) as typeof s;
+  assert.equal(saved.plan[0].lifts.length, 1);
+  assert.equal(saved.active!.moves.length, 2);
+  assert.deepEqual(next(saved.active!), [1, 0]);
+  const rows = saved.active!.moves[1].rows;
+  Object.assign(rows[0], { weight: "45", reps: "12" });
+  assert.ok(complete(saved, 1, 0, 250));
+  assert.deepEqual(next(saved.active!), [1, 1]);
+  rows.forEach((e) => (e.done = true));
+  assert.deepEqual(next(saved.active!), [0, 0]);
+  const due = saved.rest!.end;
+  addMove(saved, makeLift("Push-up"), true);
+  assert.equal(saved.rest!.end, due);
+  assert.equal(saved.plan[0].lifts.length, 2);
+  finish(saved, 720);
+  assert.equal(saved.history.length, 1);
+});

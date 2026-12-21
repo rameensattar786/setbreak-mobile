@@ -45,6 +45,7 @@ export function launch(s: State, r: Rest, g: Game) {
   if (g === "Tournament" && s.active) s.active.course = p;
   return p;
 }
+export const countdownMs = 5000;
 export function canPlay(
   s: State,
   id: string,
@@ -61,7 +62,7 @@ export function canPlay(
     r.mode === "game" &&
     !r.expired &&
     r.game === g &&
-    now < end
+    now < end - countdownMs
   );
 }
 export function retry(p: Play, g: Game) {

@@ -12,11 +12,15 @@ For an instant demo, run `npm run web -- --localhost --port 8093` after installa
 
 To start a workout from scratch, use **My workouts** or the native app.
 
-1. Choose **Plan workout**, name the session, then add Bench press. The default three sets are enough to try the flow. Choose **Done** and **Start workout**.
+1. Choose a split and select **Recommended**, **Build my own** or **Start blank**. Pick a training day in **Today** and tap **Start workout**. Existing users can open **Split → Choose a split** between workouts. Changing the weekly plan leaves workout history intact.
 2. Enter a weight and reps or choose **Bodyweight**. Tap **Complete set 1**. Rest starts immediately. Select **Mini Golf**, pull back anywhere on the course and release. Tap the top island to expand it.
-3. Use **End rest** for a short demo. To test expiry, wait the full 2½ minutes. The log returns with set 2 ready. A single extension can use only the time left before the original deadline plus 30 seconds.
+3. The island keeps the timer visible. In the last five seconds the game pauses and the next exercise appears. At zero, the log returns with set 2 ready. A single extension can use only the time left before the original deadline plus 30 seconds.
 4. Tap a checked set to edit it or undo. Choose **Finish** and **Save workout**. Start another workout to see the previous values. Suggestions require explicit completion.
-5. Use **Progress** for dated workouts and individual lift charts. In **Today** settings, turn games off for timer-only rests, change the unit between sessions or choose a game to launch automatically.
+5. Use **Progress** for dated workouts and individual lift charts. Game results stay in the rest games. In **Today** settings, turn games off for timer-only rests, change the unit between sessions or choose a game to launch automatically.
+
+**Add exercise** beside the current lift adds a different exercise. **Add set** adds a row to the current one. Turn on **Save to weekly plan** to keep a new exercise next week. This starts on for blank days. Later additions to a planned routine default to the current session.
+
+The day name filters exercises. Try Chest, Upper, Push, or Chest & Back. Other names such as Workout A let you browse all muscle groups. Use the search box to filter by name or create a custom exercise. Recommended templates are editable examples. Run `npm run test:splits` against the running web app to check setup, live additions, the countdown and workout history.
 
 ## Workout streak and reset
 

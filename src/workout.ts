@@ -8,53 +8,6 @@ export const days = [
   "Saturday",
   "Sunday",
 ];
-export const library = [
-  "Bench press",
-  "Incline DB press",
-  "Cable fly",
-  "Triceps pushdown",
-  "Squat",
-  "Deadlift",
-  "Overhead press",
-  "Pull-up",
-  "Chin-up",
-  "Push-up",
-  "Dip",
-  "Plank",
-  "Leg press",
-  "Front squat",
-  "Bulgarian split squat",
-  "Leg extension",
-  "Leg curl",
-  "Goblet squat",
-  "Calf raise",
-  "Romanian deadlift",
-  "Barbell row",
-  "Lat pulldown",
-  "Cable row",
-  "Dumbbell row",
-  "Hip thrust",
-  "Hammer curl",
-  "Barbell curl",
-  "Dumbbell curl",
-  "Lateral raise",
-  "Reverse fly",
-  "Face pull",
-  "Arnold press",
-  "Cable crunch",
-  "Chest press",
-  "Walking lunge",
-  "Glute bridge",
-  "Hanging knee raise",
-  "Back extension",
-  "Chest-supported row",
-  "Skull crusher",
-  "Seated shoulder press",
-  "Hack squat",
-  "Machine row",
-  "Sumo deadlift",
-  "Smith machine squat",
-];
 export type Unit = "lb" | "kg";
 export type Lift = {
   id: string;
@@ -79,6 +32,9 @@ export type Session = {
   unit: Unit;
   moves: Move[];
   course?: Play;
+  planDay?: number;
+  buildDay?: boolean;
+  currentMove?: number;
 };
 export type Rest = {
   id: string;
@@ -94,6 +50,7 @@ export type Rest = {
 };
 export type State = {
   plan: Day[];
+  setupDone?: boolean;
   schedules?: { from: number; training: boolean[] }[];
   custom: string[];
   active?: Session;
@@ -242,21 +199,43 @@ export function newRow(last?: Entry): Entry {
   return { weight: last?.weight ?? "", reps: last?.reps ?? "", done: false };
 }
 export function start(s: State, d: Day, now: number) {
-  if (s.active || !d.training || !d.lifts.length) return;
+  if (s.active || !d.training) return;
+  const planDay = s.plan.indexOf(d);
   s.active = {
     title: d.title || "Workout",
+    planDay: planDay < 0 ? undefined : planDay,
+    buildDay: !d.lifts.length,
     unit: s.settings.unit,
     start: now,
-    moves: d.lifts.map((m) => ({
-      ...m,
-      rows: Array.from({ length: m.sets }, (_, i) =>
-        newRow(previous(s, m.id, i)),
-      ),
-    })),
+    moves: d.lifts.map((l) => sessionMove(s, l)),
   };
 }
+
+function sessionMove(s: State, l: Lift): Move {
+  return {
+    ...l,
+    rows: Array.from({ length: l.sets }, (_, i) =>
+      newRow(previous(s, l.id, i)),
+    ),
+  };
+}
+
+export function addMove(s: State, l: Lift, saveToDay: boolean) {
+  const a = s.active;
+  if (!a || a.moves.some((m) => m.id === l.id)) return false;
+  const day = a.planDay === undefined ? undefined : s.plan[a.planDay];
+  a.moves.push(sessionMove(s, l));
+  a.currentMove = a.moves.length - 1;
+  if (saveToDay && day?.training && !day.lifts.some((m) => m.id === l.id))
+    day.lifts.push({ ...l });
+  return true;
+}
 export function next(a: Session) {
-  const mi = a.moves.findIndex((m) => m.rows.some((e) => !e.done));
+  // Stay with the exercise the lifter chose, then wrap to unfinished work.
+  const selected = a.currentMove ?? 0;
+  const incomplete = (m: Move) => m.rows.some((e) => !e.done);
+  let mi = a.moves.findIndex((m, i) => i >= selected && incomplete(m));
+  if (mi < 0 && selected > 0) mi = a.moves.findIndex(incomplete);
   return [mi, a.moves[mi]?.rows.findIndex((e) => !e.done) ?? -1] as const;
 }
 export const count = (a: Session) =>
@@ -299,6 +278,7 @@ export function complete(s: State, mi: number, i: number, now: number) {
     return false;
   const ms = duration(m.rest ?? s.settings.duration) * 1000;
   e.done = true;
+  a.currentMove = mi;
   s.rest = undefined;
   if (next(a)[0] >= 0 && !e.rested) {
     e.rested = true;
@@ -334,6 +314,7 @@ export function finish(s: State, now: number) {
   if (count(a)) {
     recordSchedule(s, now);
     a.finishedDay = calendarDay(now);
+    delete a.course;
     s.history.unshift(a);
   }
   s.rest = undefined;

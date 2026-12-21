@@ -248,7 +248,9 @@ test("every game rejects input at zero, serializes and retries without changing 
     const p = launch(s, r, g);
     p.score = 4;
     p.q.input = "CR";
-    assert.ok(canPlay(s, r.id, 150000, g, 149999));
+    assert.ok(canPlay(s, r.id, 150000, g, 144999));
+    assert.ok(!canPlay(s, r.id, 150000, g, 145000));
+    assert.ok(!canPlay(s, r.id, 150000, g, 149999));
     assert.ok(!canPlay(s, r.id, 150000, g, 150000));
     const restored = JSON.parse(JSON.stringify(s));
     assert.equal(restored.games[g].q.input, "CR");

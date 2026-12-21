@@ -112,7 +112,7 @@ const assert = require("node:assert/strict");
       null,
     );
     await p.selectOption("#mode", "local");
-    await app.getByText("Plan workout", { exact: true }).waitFor();
+    await app.getByText("Choose a split", { exact: true }).waitFor();
     assert.deepEqual(errors, []);
     console.log(
       "Phone preview, spring reversal, timer, session isolation and restart passed",

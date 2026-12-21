@@ -13,6 +13,7 @@
     "test:web": "node tests/web.cjs",
     "test:phone": "node tests/phone.cjs",
     "test:display": "node tests/display.cjs",
+    "test:splits": "node tests/splits.cjs",
     "test:streak": "node tests/streak.cjs",
     "test:stack": "node tests/stack.cjs",
     "test:hoops": "node tests/hoops.cjs",

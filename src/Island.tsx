@@ -188,10 +188,13 @@ export function Island({
             <Animated.View
               key={left === undefined ? "lifting" : "resting"}
               style={styles.flex}
-              entering={animate ? FadeIn.duration(150) : undefined}
+              entering={
+                animate && left === undefined ? FadeIn.duration(150) : undefined
+              }
             >
               <T
                 numberOfLines={1}
+                testID={left === undefined ? undefined : "rest-timer"}
                 z={left === undefined ? 15 : 23}
                 color={left !== undefined && left <= 5000 ? tone : c.white}
               >

@@ -40,6 +40,7 @@ const assert = require("node:assert/strict");
         assert.deepEqual(errors, []);
       };
     await snap("empty");
+    await tap("Set up later");
     await tap("Plan workout");
     await p.getByLabel("Workout name").fill("Upper push");
     for (const name of ["Bench press", "Incline DB press", "Cable fly"]) {
