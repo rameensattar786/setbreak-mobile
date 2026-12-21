@@ -84,8 +84,9 @@ const base = process.env.TEST_URL || "http://localhost:8081";
             y = board.y + board.height / 2;
           await page.mouse.move(x, y);
           await page.mouse.down();
-          await page.mouse.move(x, y + (board.width * 79) / 340, { steps: 5 });
-          await byText("66%").waitFor();
+          await page.mouse.move(x, y + (board.width * 73) / 340, { steps: 5 });
+          // The scaled desktop frame rounds pointer coordinates to pixels.
+          await byText(/^6[0-2]%$/).waitFor();
           await page.mouse.up();
           await byText("Warp Bay").waitFor();
         }

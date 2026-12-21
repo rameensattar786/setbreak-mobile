@@ -278,7 +278,7 @@ test("every game rejects input at zero, serializes and retries without changing 
     const restored = JSON.parse(JSON.stringify(s));
     assert.equal(restored.games[g].q.input, "CR");
     retry(p, g);
-    assert.equal(p.score, g === "Tournament" ? 4 : 0);
+    assert.equal(p.score, 0);
     assert.equal(r.end, 150000);
   }
 });

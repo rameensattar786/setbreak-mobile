@@ -31,7 +31,7 @@ export type Session = {
   finishedDay?: number;
   unit: Unit;
   moves: Move[];
-  course?: Play;
+  course?: Play; // Legacy golf round, merged on load.
   planDay?: number;
   buildDay?: boolean;
   currentMove?: number;
@@ -337,5 +337,6 @@ export function finish(s: State, now: number) {
   }
   s.rest = undefined;
   s.active = undefined;
-  delete s.games.Tournament;
+  const golf = s.games["Mini Golf"]?.golf;
+  if (golf) golf.card = [];
 }

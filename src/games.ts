@@ -1,5 +1,5 @@
 import type { Menu } from "./foods";
-import { tee, type Golf } from "./golf";
+import { migrateCourse, tee, type Golf } from "./golf";
 import { basket } from "./arcade";
 import { tower } from "./tower";
 import { puzzle } from "./puzzles";
@@ -7,7 +7,6 @@ import { repRound, type RepRound } from "./repdoku";
 import type { State, Rest } from "./workout";
 export const games = [
   "Mini Golf",
-  "Tournament",
   "Basketball Flick",
   "Tower Stack",
   "Repdoku",
@@ -18,8 +17,35 @@ export const games = [
 ] as const;
 export type Game = (typeof games)[number];
 
+// Older saves kept a separate, ordered golf round for the active workout.
+function restoreGolf(s: State) {
+  const old = "Tournament" as Game,
+    golf = "Mini Golf";
+  const round = s.games[old] ?? s.active?.course;
+  if (round) {
+    const play = (s.games[golf] ??= round);
+    if (s.rest?.game === old || s.last === old) play.golf = round.golf;
+    else play.golf.card = round.golf.card;
+    round.golf.card.forEach((strokes, i) => {
+      if (strokes) recordHole(play, i, strokes);
+    });
+    if (s.active) delete s.active.course;
+  }
+  if (s.rest?.game === old) s.rest.game = golf;
+  if (s.last === old) s.last = golf;
+  if (s.settings.auto === old) s.settings.auto = golf;
+  if (s.settings.favorites.includes(old))
+    s.settings.favorites = [
+      ...new Set(s.settings.favorites.map((g) => (g === old ? golf : g))),
+    ];
+  if (s.best[old]) s.best[golf] = Math.max(s.best[golf] ?? 0, s.best[old]);
+  const ball = s.games[golf]?.golf;
+  if (ball) migrateCourse(ball);
+}
+
 // A saved rest may point to a game that no longer ships with the app.
 export function restoreGames(s: State) {
+  restoreGolf(s);
   const { settings, rest } = s;
   const available = (name: string) => games.some((game) => game === name);
   settings.favorites = settings.favorites.filter(available);
@@ -63,7 +89,6 @@ export function launch(s: State, r: Rest, g: Game) {
   r.mode = "game";
   const p = (s.games[g] ??= createPlay());
   if (g === "Repdoku") p.rep ??= repRound();
-  if (g === "Tournament" && s.active) s.active.course = p;
   return p;
 }
 export const countdownMs = 5000;
@@ -87,11 +112,10 @@ export function canPlay(
   );
 }
 export function retry(p: Play, g: Game) {
-  if (g === "Tournament") return;
   if (g === "Repdoku") p.rep = repRound(p.rep?.level);
   const round = p.q.round + 1,
-    index = p.golf.index;
+    { index, card } = p.golf;
   Object.assign(p, createPlay());
   p.q.round = round;
-  p.golf = tee(index);
+  p.golf = tee(index, card);
 }

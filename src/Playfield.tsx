@@ -28,15 +28,9 @@ export function Playfield({
     return <TowerStack s={s} save={save} endRest={endRest} />;
   if (g === "Basketball Flick")
     return <Court s={s} save={save} dragging={dragging} endRest={endRest} />;
-  if (g === "Mini Golf" || g === "Tournament") {
+  if (g === "Mini Golf") {
     return (
-      <GolfCourse
-        s={s}
-        g={g}
-        save={save}
-        dragging={dragging}
-        endRest={endRest}
-      />
+      <GolfCourse s={s} save={save} dragging={dragging} endRest={endRest} />
     );
   }
   const { id, end } = s.rest!,
@@ -47,8 +41,7 @@ export function Playfield({
     s.best[g] = Math.max(s.best[g] ?? 0, p.score);
     save();
   }
-  if (g === "Repdoku")
-    return <RepdokuGame p={p} act={act} endRest={endRest} />;
+  if (g === "Repdoku") return <RepdokuGame p={p} act={act} endRest={endRest} />;
   if (g === "Guess the Calories")
     return <CalorieGame p={p} act={act} endRest={endRest} />;
   if (g === "Letter Lift")

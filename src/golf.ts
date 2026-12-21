@@ -39,6 +39,7 @@ export const tee = (index = 0, card: number[] = []): Golf => {
 
 // Coordinates in the old rectangular course are invalid on the new islands.
 export function migrateCourse(g: Golf) {
+  g.index %= holes.length;
   if (g.version !== 2 || g.spin === undefined)
     Object.assign(g, tee(g.index, g.card), { strokes: g.strokes });
 }
@@ -117,7 +118,9 @@ export function idleSpin(g: Golf, dt: number) {
 export type Impact =
   "bank" | "spring" | "warp" | "boost" | "water" | "fast" | "cup";
 type Report = (type: Impact, x: number, y: number) => void;
-const step = 1 / 180;
+const step = 1 / 180,
+  cupRadius = 11,
+  captureSpeed = 200;
 const inside = (b: Ball, p: { x: number; y: number; rx: number; ry: number }) =>
   ((b.x - p.x) / p.rx) ** 2 + ((b.y - p.y) / p.ry) ** 2 < 1;
 
@@ -126,11 +129,12 @@ const inside = (b: Ball, p: { x: number; y: number; rx: number; ry: number }) =>
 export function roll(
   g: Golf,
   dt: number,
-  tournament: boolean,
   report?: Report,
+  mode: "play" | "preview" = "play",
 ) {
-  if (!moving(g) || (tournament && g.index >= holes.length)) return false;
-  const h = holes[g.index % holes.length];
+  if (!moving(g)) return false;
+  const index = g.index % holes.length,
+    h = holes[index];
   g.carry += dt;
   while (g.carry >= step) {
     g.carry -= step;
@@ -144,7 +148,7 @@ export function roll(
       if (collide(g, rail)) report?.("bank", g.x, g.y);
     // Stop adding energy on long rallies so every shot settles.
     const powered = g.age < 4;
-    if (h.spinner) {
+    if (h.spinner && mode === "play") {
       const speed = powered ? h.spinner.speed : 0;
       g.spin += step * speed;
       if (collide(g, blade(h.spinner, g.spin), speed))
@@ -186,16 +190,17 @@ export function roll(
     }
     const speed = Math.hypot(g.vx, g.vy);
     const dist = Math.hypot(g.x - h.cup[0], g.y - h.cup[1]);
-    if (dist < 11) {
-      if (speed < 275) {
+    // Judge pace once at the lip. A fast ball must leave and come back
+    // before it can drop, even if it slows while crossing the cup.
+    if (oldDist >= cupRadius && dist < cupRadius) {
+      if (speed < captureSpeed) {
         report?.("cup", ...h.cup);
-        Object.assign(
-          g,
-          tee(g.index + 1, tournament ? [...g.card, g.strokes] : []),
-        );
+        const card = g.card.slice();
+        card[index] = Math.min(card[index] ?? Infinity, g.strokes);
+        Object.assign(g, tee((index + 1) % holes.length, card));
         return true;
       }
-      if (oldDist >= 11) report?.("fast", ...h.cup);
+      report?.("fast", ...h.cup);
     }
     const sand = h.sand.some((p) => inside(g, p));
     const next = Math.max(0, Math.min(600, speed) - (sand ? 660 : 179) * step);
@@ -209,8 +214,7 @@ export function roll(
   return false;
 }
 
-// Show the first part of the real trajectory, including a bank or portal.
-// The player still has to judge pace on longer putts.
+// Preview fixed banks and portals. Players judge the timing of moving blades.
 export function guide(g: Golf, dx: number, dy: number) {
   const sim = { ...g };
   putt(sim, dx, dy);
@@ -222,7 +226,7 @@ export function guide(g: Golf, dx: number, dy: number) {
   };
   for (let n = 0; n < 380 && moving(sim) && dots.length < 17; n++) {
     const { x, y } = sim;
-    if (roll(sim, step, false, impact) || water) break;
+    if (roll(sim, step, impact, "preview") || water) break;
     const traveled = Math.hypot(sim.x - x, sim.y - y);
     if (traveled > 10) continue; // teleport
     distance += traveled;
@@ -233,6 +237,14 @@ export function guide(g: Golf, dx: number, dy: number) {
   }
   return dots;
 }
-export function relative(g: Golf) {
-  return g.card.reduce((n, v, i) => n + v - holes[i].par, 0);
+export function scorecard(card: number[] = []) {
+  let count = 0,
+    net = 0;
+  // Playing out of order leaves gaps, serialized as null in saved games.
+  for (const [i, strokes] of card.entries()) {
+    if (!strokes) continue;
+    count++;
+    net += strokes - holes[i].par;
+  }
+  return { count, net };
 }

@@ -88,7 +88,7 @@ import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
 import { RestCountdown } from "../src/RestCountdown";
 import { Playfield } from "../src/Playfield";
-import { migrateCourse } from "../src/golf";
+import { holes, scorecard } from "../src/golf";
 import { upgradeTower } from "../src/tower";
 import { upgradeCourt } from "../src/arcade";
 const tabs = ["Today", "Split", "Progress"] as const;
@@ -237,12 +237,6 @@ function Dashboard({ restart }: { restart: () => void }) {
       const hoops = state.games["Basketball Flick"];
       if (hoops) hoops.court = upgradeCourt(hoops.court);
       recordSchedule(state, Date.now());
-      for (const game of ["Mini Golf", "Tournament"] as const) {
-        const ball = state.games[game]?.golf;
-        if (ball) migrateCourse(ball);
-      }
-      if (state.active && state.games.Tournament)
-        state.active.course = state.games.Tournament;
       return state;
     }),
     [, render] = useState(0),
@@ -628,7 +622,6 @@ function Dashboard({ restart }: { restart: () => void }) {
         mode === "game" &&
         awake &&
         (g === "Mini Golf" ||
-          g === "Tournament" ||
           g === "Tower Stack" ||
           g === "Basketball Flick" ||
           g === "Guess the Calories" ||
@@ -718,7 +711,7 @@ function Dashboard({ restart }: { restart: () => void }) {
                   onPress={() => play(x)}
                   style={[st.row, st.flex, { minHeight: 50, paddingLeft: 10 }]}
                 >
-                  {i < 2 ? (
+                  {x === "Mini Golf" ? (
                     <Flag size={18} color={c.lime} />
                   ) : x === "Tower Stack" ? (
                     <Layers size={18} color={c.lime} />
@@ -729,9 +722,10 @@ function Dashboard({ restart }: { restart: () => void }) {
                   )}
                   <View style={st.flex}>
                     <T z={17}>{x}</T>
-                    {x === "Tournament" ? (
+                    {x === "Mini Golf" ? (
                       <Hint>
-                        18 holes · {a?.course?.golf.card.length ?? 0} finished
+                        {scorecard(s.games[x]?.golf.card).count} of{" "}
+                        {holes.length} holes this workout
                       </Hint>
                     ) : x === "Repdoku" ? (
                       <Hint>

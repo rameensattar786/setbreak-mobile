@@ -16,8 +16,8 @@ import {
   valid,
   type Day,
 } from "../src/workout";
-import { launch, canPlay } from "../src/games";
-import { putt, roll, moving } from "../src/golf";
+import { launch, canPlay, restoreGames, createPlay } from "../src/games";
+import { putt, roll, moving, tee } from "../src/golf";
 function runningTest(s: ReturnType<typeof fresh>) {
   return s.rest;
 }
@@ -123,17 +123,61 @@ test("history is stable across template edits, units and different routines", ()
 });
 test("mid-shot checkpoint persists across switching, expiry and reload", () => {
   const s = fixture(),
-    b = launch(s, s.rest!, "Tournament").golf;
+    b = launch(s, s.rest!, "Mini Golf").golf;
   putt(b, -95, -30);
-  roll(b, 0.25, true);
+  roll(b, 0.25);
   assert.ok(moving(b));
-  launch(s, s.rest!, "Mini Golf");
+  launch(s, s.rest!, "Tower Stack");
   reconcile(s, 180000);
   const copy = JSON.parse(JSON.stringify(s));
   extend(copy, copy.rest.id, 181000);
-  const restored = launch(copy, copy.rest, "Tournament").golf;
+  const restored = launch(copy, copy.rest, "Mini Golf").golf;
   assert.deepEqual(restored, b);
-  roll(restored, 0.02, true);
+  roll(restored, 0.02);
   assert.notEqual(restored.x, b.x);
   assert.equal(restored.strokes, 1);
+});
+
+test("the active tournament shot, scorecard and preferences merge into Mini Golf", () => {
+  const s = fixture();
+  const golf = launch(s, s.rest!, "Mini Golf");
+  golf.golfBests = [1, 4];
+  const old = JSON.parse(JSON.stringify(s));
+  const round = createPlay();
+  round.golf = tee(2, [2, 3]);
+  putt(round.golf, 0, -40);
+  roll(round.golf, 0.12);
+  old.games.Tournament = old.active.course = round;
+  old.settings.favorites = ["Tournament", "Mini Golf", "Tower Stack"];
+  old.settings.auto = old.last = old.rest.game = "Tournament";
+  old.best.Tournament = 2;
+  restoreGames(old);
+  assert.equal(old.last, "Mini Golf");
+  assert.equal(old.settings.auto, "Mini Golf");
+  assert.equal(old.rest.game, "Mini Golf");
+  assert.deepEqual(old.settings.favorites, ["Mini Golf", "Tower Stack"]);
+  assert.deepEqual(old.games["Mini Golf"].golf, round.golf);
+  assert.deepEqual(old.games["Mini Golf"].golfBests, [1, 3]);
+  assert.equal(old.active.course, undefined);
+  assert.equal(old.games.Tournament, undefined);
+  assert.equal(old.best["Mini Golf"], 2);
+  const reloaded = JSON.parse(JSON.stringify(old));
+  restoreGames(reloaded);
+  assert.deepEqual(reloaded, old);
+  finish(reloaded, 300000);
+  assert.deepEqual(reloaded.games["Mini Golf"].golf.card, []);
+  assert.deepEqual(reloaded.games["Mini Golf"].golfBests, [1, 3]);
+  assert.equal(reloaded.history[0].course, undefined);
+});
+test("merging a separate scorecard keeps the most recent Mini Golf shot", () => {
+  const s = fixture();
+  const play = launch(s, s.rest!, "Mini Golf");
+  putt(play.golf, 0, -71);
+  const old = JSON.parse(JSON.stringify(s));
+  old.games.Tournament = { ...createPlay(), golf: tee(18, Array(18).fill(3)) };
+  restoreGames(old);
+  assert.deepEqual(old.games["Mini Golf"].golf, {
+    ...play.golf,
+    card: Array(18).fill(3),
+  });
 });

@@ -67,6 +67,7 @@ const assert = require("node:assert/strict");
     await p.setViewportSize({ width: 393, height: 852 });
     await tap("Complete set 1");
     await snap("picker");
+    assert.equal(await p.getByText("Tournament").count(), 0);
     await tap("Mini Golf");
     await snap("golf");
     await p.mouse.move(155, 450);
@@ -106,9 +107,9 @@ const assert = require("node:assert/strict");
     });
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchMove",
-      touchPoints: point(239),
+      touchPoints: point(233),
     });
-    await check("66%");
+    await check("61%");
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
@@ -116,7 +117,12 @@ const assert = require("node:assert/strict");
     await check("Warp Bay");
     await check("Hole in one!");
     await tap("Choose hole");
-    await p.getByLabel("Play hole 7, Twin Gates, best 1").waitFor();
+    await check("Scorecard");
+    await check(/1 \/ 18 PLAYED/);
+    await p
+      .getByLabel("Play hole 7, Twin Gates, best 1, this workout 1")
+      .waitFor();
+    await snap("golf-card");
     await tap("03");
     await check("Pinball Pines");
     const rotor = p.getByTestId("windmill");
@@ -125,7 +131,6 @@ const assert = require("node:assert/strict");
     assert.notEqual(await rotor.getAttribute("x1"), firstAngle);
     await tap("Games");
     for (const [title, action] of [
-      ["Tournament", "Card  0"],
       ["Basketball Flick", "swipe"],
       ["Tower Stack", "stack"],
       ["Repdoku", "repdoku"],

@@ -1,12 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { View, Pressable, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line, Path, G } from "react-native-svg";
-import {
-  Map as MapIcon,
-  RotateCcw,
-  Flag,
-  ClipboardList,
-} from "lucide-react-native";
+import { Map as MapIcon, RotateCcw, Flag } from "lucide-react-native";
 import { B, T, Row, Tag, styles, c, motion, Rise } from "./ui";
 import { blade, holes, H, W, worlds, type Spinner } from "./courses";
 import {
@@ -15,7 +10,7 @@ import {
   putt,
   moving,
   roll,
-  relative,
+  scorecard,
   tee,
   maxPull,
   type Golf,
@@ -191,12 +186,10 @@ function Directions({ ball, aim }: { ball: Golf; aim: Point }) {
 function CourseList({
   ball,
   bests = [],
-  tournament,
   select,
 }: {
   ball: Golf;
   bests?: number[];
-  tournament: boolean;
   select: (n: number) => void;
 }) {
   const compact = useViewport().width < 350;
@@ -220,32 +213,9 @@ function CourseList({
           <View style={{ flexDirection: "row", gap: 5, flexWrap: "wrap" }}>
             {holes.slice(w * 6, w * 6 + 6).map((h, i) => {
               const n = w * 6 + i,
-                current =
-                  n === ball.index % holes.length &&
-                  (!tournament || ball.index < holes.length);
-              return tournament ? (
-                <View
-                  key={n}
-                  style={{
-                    flex: 1,
-                    alignItems: "center",
-                    paddingVertical: 6,
-                    gap: 2,
-                    borderRadius: 11,
-                    backgroundColor: current ? c.tile : c.ink,
-                  }}
-                >
-                  <T z={12} color={current ? c.lime : c.muted}>
-                    {numbered(n)}
-                  </T>
-                  <T
-                    z={17}
-                    color={(ball.card[n] ?? h.par) < h.par ? c.lime : c.white}
-                  >
-                    {ball.card[n] ?? (current ? ball.strokes : "–")}
-                  </T>
-                </View>
-              ) : (
+                current = n === ball.index % holes.length,
+                score = ball.card[n];
+              return (
                 <Pressable
                   key={n}
                   accessibilityRole="button"
@@ -254,7 +224,8 @@ function CourseList({
                     (n + 1) +
                     ", " +
                     h.name +
-                    (bests[n] ? ", best " + bests[n] : "")
+                    (bests[n] ? ", best " + bests[n] : "") +
+                    (score ? ", this workout " + score : "")
                   }
                   accessibilityState={{ selected: current }}
                   style={({ pressed }) => ({
@@ -272,11 +243,8 @@ function CourseList({
                   <T z={16} color={current ? c.ink : c.white}>
                     {numbered(n)}
                   </T>
-                  <T
-                    z={12}
-                    color={current ? c.ink : bests[n] ? c.lime : c.muted}
-                  >
-                    {bests[n] ?? "–"}
+                  <T z={12} color={current ? c.ink : score ? c.lime : c.muted}>
+                    {bests[n] ? (score ?? "–") + " / " + bests[n] : "–"}
                   </T>
                 </Pressable>
               );
@@ -285,23 +253,21 @@ function CourseList({
         </View>
       ))}
       <T z={13} color={c.muted} style={styles.center}>
-        {tournament
-          ? "Hole number above · strokes below"
-          : "Tap a hole to play. Your best score is below its number."}
+        Tap a hole to play · Workout best / All-time best
       </T>
     </Rise>
   );
 }
 
+const game = "Mini Golf";
+
 export function GolfCourse({
   s,
-  g,
   save,
   dragging,
   endRest,
 }: {
   s: State;
-  g: "Tournament" | "Mini Golf";
   save: () => void;
   dragging: (v: boolean) => void;
   endRest: () => void;
@@ -314,11 +280,9 @@ export function GolfCourse({
   );
   const animate = useContext(motion);
   const { id, end } = s.rest!,
-    play = s.games[g]!,
-    ball = play.golf,
-    tournament = g === "Tournament";
-  const done = tournament && ball.index === holes.length;
-  const [menu, setMenu] = useState(false);
+    play = s.games[game]!,
+    ball = play.golf;
+  const [open, setOpen] = useState(false);
   const [aim, setAim] = useState(zero);
   const [notice, setNotice] = useState("");
   const [rolling, setRolling] = useState(() => moving(ball));
@@ -334,10 +298,9 @@ export function GolfCourse({
   const level = celebrate?.level ?? ball.index % holes.length,
     hole = holes[level];
   const shownStrokes = celebrate?.strokes ?? ball.strokes;
-  const open = menu || (done && celebrate === null);
   const distance = Math.hypot(aim.x, aim.y);
   const power = distance < 5 ? 0 : Math.min(1, distance / maxPull);
-  const live = () => canPlay(s, id, end, g, Date.now());
+  const live = () => canPlay(s, id, end, game, Date.now());
   useEffect(() => () => dragging(false), [dragging]);
   useEffect(() => {
     if (!notice) return;
@@ -352,7 +315,7 @@ export function GolfCourse({
     let frame = 0,
       last = performance.now();
     function tick(time: number) {
-      if (!canPlay(s, id, end, g, Date.now())) return;
+      if (!canPlay(s, id, end, game, Date.now())) return;
       if (time - last >= 30) {
         if (!origin.current) {
           if (!idleSpin(ball, Math.min(0.06, (time - last) / 1000))) return;
@@ -364,7 +327,7 @@ export function GolfCourse({
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [animate, rolling, open, hole, s, id, end, g, ball, ball.strokes]);
+  }, [animate, rolling, open, hole, s, id, end, ball, ball.strokes]);
 
   useEffect(() => {
     if (!rolling) return;
@@ -372,7 +335,7 @@ export function GolfCourse({
       last = performance.now(),
       saved = last;
     function tick(time: number) {
-      if (!canPlay(s, id, end, g, Date.now())) return;
+      if (!canPlay(s, id, end, game, Date.now())) return;
       const dt = Math.min(0.06, Math.max(0, (time - last) / 1000));
       last = time;
       const wasMoving = moving(ball);
@@ -385,7 +348,7 @@ export function GolfCourse({
             { x: ball.x, y: ball.y },
           ];
         }
-        const sank = roll(ball, dt, tournament, (kind, x, y) => {
+        const sank = roll(ball, dt, (kind, x, y) => {
           if (kind === "cup" && animate)
             setCelebrate({ level: old, strokes, spin: ball.spin });
           if (animate) flashes.current.push({ kind, x, y, start: time });
@@ -396,8 +359,8 @@ export function GolfCourse({
         });
         if (sank) {
           play.score++;
-          if (!tournament) recordHole(play, old, strokes);
-          s.best[g] = Math.max(s.best[g] ?? 0, play.score);
+          recordHole(play, old, strokes);
+          s.best[game] = Math.max(s.best[game] ?? 0, play.score);
           setNotice(
             strokes === 1
               ? "Hole in one!"
@@ -427,7 +390,7 @@ export function GolfCourse({
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [rolling, animate, s, id, end, g, ball, tournament, play, save]);
+  }, [rolling, animate, s, id, end, ball, play, save]);
 
   function cancel() {
     origin.current = null;
@@ -456,14 +419,14 @@ export function GolfCourse({
     }
   }
   function choose(n: number) {
-    if (!live() || tournament || rolling) return;
+    if (!live() || rolling) return;
     cancel();
-    Object.assign(ball, tee(n));
+    Object.assign(ball, tee(n, ball.card));
     setNotice("");
-    setMenu(false);
+    setOpen(false);
     save();
   }
-  const score = relative(ball),
+  const { count, net: score } = scorecard(ball.card),
     net = (score > 0 ? "+" : "") + score;
   return (
     <View style={{ gap: 10 }}>
@@ -471,11 +434,8 @@ export function GolfCourse({
         <View style={{ flex: 1 }}>
           <Tag>
             {open
-              ? tournament
-                ? ball.card.length + " / 18   ·   " + net + " VS PAR"
-                : "MINI GOLF   ·   18 HOLES"
-              : (tournament && width >= 390 ? "TOUR · " : "") +
-                "HOLE " +
+              ? count + " / " + holes.length + " PLAYED · " + net + " VS PAR"
+              : "HOLE " +
                 numbered(level) +
                 " · PAR " +
                 hole.par +
@@ -485,23 +445,16 @@ export function GolfCourse({
           </Tag>
           <T z={26} numberOfLines={1} adjustsFontSizeToFit>
             {open
-              ? tournament
-                ? done
-                  ? "Tour complete"
-                  : "Scorecard"
-                : "Choose a hole"
+              ? count === holes.length
+                ? "Round complete"
+                : "Scorecard"
               : hole.name}
           </T>
         </View>
         <B title="End rest" on={endRest} />
       </Row>
       {open ? (
-        <CourseList
-          ball={ball}
-          bests={play.golfBests}
-          tournament={tournament}
-          select={choose}
-        />
+        <CourseList ball={ball} bests={play.golfBests} select={choose} />
       ) : (
         <>
           <View
@@ -614,47 +567,31 @@ export function GolfCourse({
           </Row>
         </>
       )}
-      {!done && (
-        <Row>
+      <Row>
+        <B
+          flex
+          kind="card"
+          disabled={rolling}
+          title={open ? "Back to hole" : "Choose hole"}
+          icon={open ? <Flag {...icons} /> : <MapIcon {...icons} />}
+          on={() => {
+            if (live()) {
+              cancel();
+              setOpen(!open);
+            }
+          }}
+        />
+        {!open && (
           <B
             flex
             kind="card"
+            title="Retry hole"
+            icon={<RotateCcw {...icons} />}
             disabled={rolling}
-            title={
-              open
-                ? "Back to hole"
-                : tournament
-                  ? "Card  " + net
-                  : "Choose hole"
-            }
-            icon={
-              open ? (
-                <Flag {...icons} />
-              ) : tournament ? (
-                <ClipboardList {...icons} />
-              ) : (
-                <MapIcon {...icons} />
-              )
-            }
-            on={() => {
-              if (live()) {
-                cancel();
-                setMenu(!menu);
-              }
-            }}
+            on={() => choose(level)}
           />
-          {!tournament && !open && (
-            <B
-              flex
-              kind="card"
-              title="Retry hole"
-              icon={<RotateCcw {...icons} />}
-              disabled={rolling}
-              on={() => choose(level)}
-            />
-          )}
-        </Row>
-      )}
+        )}
+      </Row>
     </View>
   );
 }

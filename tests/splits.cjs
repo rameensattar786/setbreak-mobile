@@ -165,7 +165,7 @@ const assert = require("node:assert/strict");
       await check("Start workout");
       await tap("Start workout");
       await logFirst("15", "12");
-      await tap("Tournament");
+      await tap("Mini Golf");
       await tap("Workout log");
       await p.getByTestId("rest-timer").waitFor();
       const deadline = (await data()).rest.end;
@@ -181,7 +181,7 @@ const assert = require("node:assert/strict");
       await tap("Progress");
       await tap("Push");
       await snap("history");
-      assert.equal(await p.getByText(/Tournament|vs par|strokes/).count(), 0);
+      assert.equal(await p.getByText(/Mini Golf|vs par|strokes/i).count(), 0);
       assert.equal((await data()).history[0].course, undefined);
       assert.deepEqual(errors, []);
       console.log(

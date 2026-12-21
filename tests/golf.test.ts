@@ -7,7 +7,7 @@ import {
   migrateCourse,
   moving,
   putt,
-  relative,
+  scorecard,
   roll,
   tee,
   type Golf,
@@ -16,60 +16,60 @@ import {
 import { createPlay, recordHole, retry } from "../src/games";
 
 // Actual drag vectors in course units, starting at the initial blade angle.
-// Play straight through a tournament, including the layup on Avalanche.
+// Play straight through the course, including the layup on Avalanche.
 const shots: [number, number][][] = [
-  [[33, -72]],
+  [[30, -69]],
   [[-77, -69]],
   [[-3, -85]],
   [[-41, -67]],
   [[2, -82]],
   [[89, -53]],
-  [[0, -79]],
+  [[0, -73]],
   [[49, -94]],
-  [[77, -86]],
-  [[40, -68]],
+  [[75, -85]],
+  [[34, -62]],
   [[-6, -55]],
-  [[-4, -109]],
+  [[-3, -105]],
   [
     [114, 18],
-    [67, -32],
+    [62, -37],
   ],
-  [[-42, -67]],
+  [[-41, -65]],
   [[80, -43]],
-  [[-57, -104]],
+  [[-64, -99]],
   [[-112, 27]],
   [[44, -90]],
 ];
 
 for (const fps of [30, 60, 120]) {
-  test("complete all 18 tournament holes at " + fps + " fps", () => {
+  test("complete all 18 holes at " + fps + " fps", () => {
     const b = tee();
     for (const [level, h] of holes.entries()) {
       let cups = 0;
       for (const [dx, dy] of shots[level]) {
         putt(b, dx, dy);
         for (let frame = 0; frame < fps * 8 && moving(b); frame++) {
-          if (roll(b, 1 / fps, true)) cups++;
+          if (roll(b, 1 / fps)) cups++;
         }
       }
       assert.equal(cups, 1, h.name);
-      assert.equal(b.index, level + 1, h.name);
+      assert.equal(b.index, (level + 1) % holes.length, h.name);
       assert.equal(b.card[level], shots[level].length);
     }
     assert.equal(b.card.length, 18);
-    assert.equal(relative(b), 19 - 48);
+    assert.deepEqual(scorecard(b.card), { count: 18, net: 19 - 48 });
   });
 }
 
 function shot(b: Golf, x: number, y: number, dt = 8) {
   const effects: Impact[] = [];
   putt(b, x, y);
-  roll(b, dt, false, (kind) => effects.push(kind));
+  roll(b, dt, (kind) => effects.push(kind));
   return effects;
 }
 test("Twin Gates has a clear line, and both visible banks deflect a ball", () => {
   const b = tee(6);
-  assert.deepEqual(shot(b, 0, -79), ["cup"]);
+  assert.deepEqual(shot(b, 0, -73), ["cup"]);
   for (const x of [121, 219]) {
     const ball = { ...tee(6), x, y: 220 };
     const effects = shot(ball, 0, -60, 0.17);
@@ -132,7 +132,7 @@ test("old courses keep scores, retries use the right tee and records only improv
   migrateCourse(saved);
   assert.deepEqual(saved, { ...tee(6, saved.card), strokes: 2 });
   putt(saved, 0, -80);
-  roll(saved, 0.16, true);
+  roll(saved, 0.16);
   const checkpoint = JSON.parse(JSON.stringify(saved));
   migrateCourse(saved);
   assert.deepEqual(saved, checkpoint);
@@ -141,6 +141,52 @@ test("old courses keep scores, retries use the right tee and records only improv
   recordHole(p, 6, 1);
   recordHole(p, 6, 4);
   retry(p, "Mini Golf");
-  assert.deepEqual(p.golf, tee(6));
+  assert.deepEqual(p.golf, tee(6, saved.card));
   assert.equal(p.golfBests?.[6], 1);
+});
+
+test("a ball must enter the cup slowly, even when it slows down inside", () => {
+  const fast = { ...tee(6), y: 85.1, vy: -201, strokes: 1 };
+  const impacts: Impact[] = [];
+  assert.equal(
+    roll(fast, 0.13, (kind) => impacts.push(kind)),
+    false,
+  );
+  assert.ok(fast.y < 63 && Math.abs(fast.vy) < 200);
+  assert.deepEqual(impacts, ["fast"]);
+  assert.equal(fast.index, 6);
+  const soft = { ...tee(6), y: 85.1, vy: -195, strokes: 1 };
+  assert.equal(roll(soft, 0.02), true);
+  assert.deepEqual(shot(tee(6), 0, -79), ["fast", "bank", "cup"]);
+});
+
+test("aim ignores moving blades while a real shot still hits them", () => {
+  const ball = tee(2);
+  const dots = guide(ball, 0, -65);
+  assert.equal(dots.length, 17);
+  assert.ok(
+    dots.every((p, i) => p.x === ball.x && (!i || p.y < dots[i - 1].y)),
+  );
+  assert.ok(dots.at(-1)!.y < holes[2].spinner!.y);
+  assert.deepEqual(guide({ ...ball, spin: Math.PI / 2 }, 0, -65), dots);
+  assert.deepEqual(ball, tee(2));
+  assert.ok(shot(ball, 0, -65).includes("spring"));
+});
+
+test("the workout card counts each hole once and keeps the lowest score after a reload", () => {
+  const b = tee(6);
+  b.strokes = 2;
+  shot(b, 0, -73);
+  const card = JSON.parse(JSON.stringify(b.card));
+  const replay = tee(6, card);
+  assert.deepEqual(scorecard(card), { count: 1, net: 3 - holes[6].par });
+  replay.y = 119;
+  guide(replay, 0, -30);
+  assert.equal(card[6], 3);
+  shot(replay, 0, -30);
+  assert.deepEqual(scorecard(replay.card), { count: 1, net: 1 - holes[6].par });
+  const worse = tee(6, replay.card);
+  worse.strokes = 1;
+  shot(worse, 0, -73);
+  assert.deepEqual(worse.card, replay.card);
 });

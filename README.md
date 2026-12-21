@@ -36,11 +36,11 @@ Setbreak uses your weekly split for workouts saved before streak tracking was ad
 
 ## Mini Golf
 
-Drag from anywhere on the board in the opposite direction of the shot. Pull farther for more power. The dots preview the first part of the path, including rebounds. Bring your finger back to where you started to cancel. A ball moving too fast can skip over the cup.
+Drag anywhere on the course opposite the direction you want to putt. Pull farther for more power and bring your finger back to the starting point to cancel. The dots show the first part of your shot, including banks off fixed obstacles. Moving blades stay out of the preview. Touch the board to hold the blade angle while aiming. It turns again on release.
 
-**Choose hole** opens three regions with six holes each and shows your lowest stroke counts. **Retry hole** starts that hole over. To try **07 · Twin Gates**, pull straight down to about 66% and release. Red bumpers kick the ball back, sand slows it down and water costs the shot. Arrows give a directional boost, purple rings teleport the ball and rotating blades deflect it. Touch the board to hold the blade angle while aiming. It turns again on release.
+The ball needs to be rolling slowly when it reaches the rim. A fast shot skips over the cup and can still drop if it banks back at a slower speed. On **07 · Twin Gates**, try pulling straight down to about 61% power. Red bumpers kick the ball back, sand slows it down and water costs a stroke. Arrows give a directional boost and purple rings teleport the ball.
 
-**Tournament** uses the same 18 holes in order. Switch games or return to the log at any time. A later rest in the same workout resumes the shot and scorecard. With the course redesign, an old unfinished hole restarts at its new tee with its existing stroke count and completed scores intact.
+**Choose hole** opens the scorecard. Tap any of the 18 holes to play, or use **Retry hole** to start the current hole over. Each score shows your lowest stroke count this workout and your all-time best. The total against par counts each completed hole once. You can switch games or return to the log and pick up the shot during your next rest. The workout scorecard clears when the workout ends. Personal bests carry over.
 
 ## Basketball Flick
 
@@ -104,7 +104,7 @@ Vercel runs `npm run build` and serves the generated `dist` directory. The build
 - `src/workout.ts` stores an independent snapshot of a routine per session. History lookup uses the normalized exercise ID and set index from the latest completed matching workout. The source unit stays with each session.
 - `src/storage.ts` migrates SQLite using user_version. A single-row snapshot keeps the active workout, deadlines, settings and checkpoints together. Saves are synchronous. Long histories will increase write cost.
 - A rest has one origin and two possible deadlines. Foreground reconciliation, relaunch and input checks use absolute time. Device wall-clock changes can affect the countdown. A previously rested set cannot grant a second rest on redo.
-- `src/games.ts` owns launch, input eligibility and retries. Motion loops run only for mounted active games. The current game model contains positions and velocities. It is saved at actions, lifecycle changes and periodically in motion. Abrupt termination can lose part of the last animation interval. Tournament progress belongs to the workout. Other unfinished puzzles can persist between workouts.
+- `src/games.ts` owns launch, input eligibility and retries. Motion loops run only for mounted active games. The current game model contains positions and velocities. It is saved at actions, lifecycle changes and periodically in motion. Abrupt termination can lose part of the last animation interval. The golf scorecard belongs to the workout. Unfinished games can persist between workouts.
 - Android media session access is opt-in. The module handles only the two supported player packages. No audio playback, ducking, unrelated notification processing or metadata persistence is used.
 
 See [design and content references](docs/references.md) and the [roadmap](docs/roadmap.md).
