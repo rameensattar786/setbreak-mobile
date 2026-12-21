@@ -21,6 +21,7 @@
     "test:calories": "node tests/calories.cjs",
     "test:letters": "node tests/letters.cjs",
     "test:repdoku": "node tests/repdoku.cjs",
+    "test:plates": "node tests/plates.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint app src tests --max-warnings=0"
   },

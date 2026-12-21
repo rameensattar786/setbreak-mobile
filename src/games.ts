@@ -4,6 +4,7 @@ import { basket } from "./arcade";
 import { tower } from "./tower";
 import { puzzle } from "./puzzles";
 import { repRound, type RepRound } from "./repdoku";
+import type { Load } from "./plates";
 import type { State, Rest } from "./workout";
 export const games = [
   "Mini Golf",
@@ -11,6 +12,7 @@ export const games = [
   "Basketball Flick",
   "Tower Stack",
   "Repdoku",
+  "Plate Math",
   "Number Sequence",
   "Muscle Anatomy",
   "Fitness Trivia",
@@ -26,6 +28,7 @@ export type Play = {
   stack: ReturnType<typeof tower>;
   menu?: Menu;
   rep?: RepRound;
+  load?: Load;
   q: ReturnType<typeof puzzle>;
 };
 export function recordHole(play: Play, index: number, strokes: number) {
@@ -72,6 +75,12 @@ export function canPlay(
 export function retry(p: Play, g: Game) {
   if (g === "Tournament") return;
   if (g === "Repdoku") p.rep = repRound(p.rep?.level);
+  if (g === "Plate Math") {
+    delete p.load;
+    p.score = 0;
+    p.q = puzzle();
+    return;
+  }
   const round = p.q.round + 1,
     index = p.golf.index;
   Object.assign(p, createPlay());

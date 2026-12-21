@@ -26,6 +26,7 @@ import {
   ChartNoAxesCombined,
   Layers,
   Grid2X2,
+  Dumbbell,
   ArrowUp,
   ArrowDown,
   Trash2,
@@ -626,6 +627,7 @@ function Dashboard({ restart }: { restart: () => void }) {
           g === "Basketball Flick" ||
           g === "Guess the Calories" ||
           g === "Repdoku" ||
+          g === "Plate Math" ||
           g === "Letter Lift") &&
         !!s.games[g],
       origin = r.origin.split("-").map(Number),
@@ -717,6 +719,8 @@ function Dashboard({ restart }: { restart: () => void }) {
                     <Layers size={18} color={c.lime} />
                   ) : x === "Repdoku" ? (
                     <Grid2X2 size={18} color={c.lime} />
+                  ) : x === "Plate Math" ? (
+                    <Dumbbell size={18} color={c.lime} />
                   ) : (
                     <Tag>{String(i + 1).padStart(2, "0")}</Tag>
                   )}
@@ -726,6 +730,8 @@ function Dashboard({ restart }: { restart: () => void }) {
                       <Hint>
                         18 holes · {a?.course?.golf.card.length ?? 0} finished
                       </Hint>
+                    ) : x === "Plate Math" ? (
+                      <Hint>Calculate the loaded bar · lb</Hint>
                     ) : x === "Repdoku" ? (
                       <Hint>
                         {s.games[x]?.rep

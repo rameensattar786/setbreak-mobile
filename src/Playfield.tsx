@@ -6,6 +6,7 @@ import { Court } from "./Court";
 import { Challenges } from "./Challenges";
 import { LetterLift } from "./LetterLift";
 import { RepdokuGame } from "./RepdokuGame";
+import { PlateMath } from "./PlateMath";
 import { GolfCourse } from "./GolfCourse";
 import { TowerStack } from "./TowerStack";
 import { canPlay, retry, type Game } from "./games";
@@ -49,6 +50,8 @@ export function Playfield({
   }
   if (g === "Repdoku")
     return <RepdokuGame p={p} act={act} endRest={endRest} />;
+  if (g === "Plate Math")
+    return <PlateMath p={p} act={act} endRest={endRest} />;
   if (g === "Guess the Calories")
     return <CalorieGame p={p} act={act} endRest={endRest} />;
   if (g === "Letter Lift")
