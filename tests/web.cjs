@@ -129,7 +129,6 @@ const assert = require("node:assert/strict");
       ["Basketball Flick", "swipe"],
       ["Tower Stack", "stack"],
       ["Repdoku", "repdoku"],
-      ["Plate Math", "plates"],
       ["Number Sequence", "number"],
       ["Muscle Anatomy", "body"],
       ["Fitness Trivia", "Two"],
@@ -151,10 +150,6 @@ const assert = require("node:assert/strict");
         case "repdoku":
           await p.getByTestId("rep-22").click();
           await check("1 / 5");
-          break;
-        case "plates":
-          for (const key of ["1", "3", "5", "Check"]) await tap(key);
-          await check("Correct");
           break;
         case "body":
           await p.mouse.click(158, 332);

@@ -56,14 +56,6 @@ Run `npm run test:calories` against the running web app to check the demo workou
 
 Guess a five-letter word in six tries. A check means the letter is in place, an arrow means it belongs elsewhere, and a dash marks an unused letter. The keyboard keeps the strongest clue for each letter. After two misses, you can spend one point to reveal the first letter. Use the on-screen keys or a physical keyboard on the web.
 
-## Plate Math
-
-Choose **Plate Math** during a rest. The picture shows one end of the bar. Both ends carry the same plates. Add the visible plates, double the sum and add the indicated 45 or 35 lb bar once. Enter the total with the keypad or a physical keyboard and press **Check**. Each result shows the calculation.
-
-For example, 45 + 25 + 10 + 2.5 is 82.5 lb on one side. With a 45 lb bar, the total is 82.5 × 2 + 45 = 210 lb. Plate Math always uses pounds, independently of the workout log.
-
-Each correct answer earns 10 points. Every two correct answers add a plate per side, up to six. A miss keeps the same difficulty. **Start over** returns to the warm-up and keeps the best score. The game saves your load and partial answer across rests. Run `npm run test:plates` against the running web app to test both bars, all six difficulty levels and the next-set handoff.
-
 ## Repdoku
 
 Pick **Repdoku** during rest. Place one kettlebell in each row, column and color. Kettlebells can't touch, even diagonally. Tap a bell to remove it. Dots show blocked tiles. Choose **Mark** or hold a tile to cross it out. **Undo** reverses your last move. The lightbulb gives three hints per level, including which bell to remove if you get stuck.
