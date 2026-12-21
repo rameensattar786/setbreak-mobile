@@ -1,7 +1,13 @@
-const { chromium } = require("playwright-core");
+const { chromium, webkit } = require("playwright-core");
 const assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const useWebKit = process.env.TEST_BROWSER === "webkit";
+  const browser = useWebKit
+    ? await webkit.launch({
+        executablePath: process.env.WEBKIT_BIN,
+        headless: true,
+      })
+    : await chromium.launch({ channel: "chrome", headless: true });
   const base = process.env.TEST_URL || "http://localhost:8081";
   try {
     const p = await browser.newPage({
@@ -13,17 +19,22 @@ const assert = require("node:assert/strict");
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (msg) => {
+      // WebKit reports Chrome's virtual-keyboard viewport hint as unsupported.
+      if (
+        useWebKit &&
+        msg.text() ===
+          'Viewport argument key "interactive-widget" not recognized and ignored.'
+      )
+        return;
       if (msg.type() === "error") errors.push(msg.text().slice(0, 150));
     });
-    p.setDefaultTimeout(6500);
+    p.setDefaultTimeout(12000);
     await p.addInitScript(() => {
-      window.off = 0;
       const base = new Date("2026-07-06T18:00:00Z").getTime();
-      window.normalTime = Date.now;
-      const start = Date.now();
-      Date.now = () =>
-        base + (window.off === null ? window.normalTime() - start : window.off);
-      window.off = null;
+      const now = Date.now;
+      const start = now();
+      window.off = 0;
+      Date.now = () => base + now() - start + window.off;
     });
     const data = () =>
       p.evaluate(() => JSON.parse(localStorage.getItem("setbreak.v1")));
@@ -36,15 +47,24 @@ const assert = require("node:assert/strict");
       await p.screenshot({ path: ".tmp/split-" + t + ".png" });
     };
     const time = async (ms) => {
-      await p.evaluate(
-        (ms) =>
-          (window.off =
-            JSON.parse(localStorage.getItem("setbreak.v1")).rest.start -
-            new Date("2026-07-06T18:00:00Z").getTime() +
-            ms),
-        ms,
-      );
-      await p.waitForTimeout(250);
+      await p.evaluate((ms) => {
+        window.off +=
+          JSON.parse(localStorage.getItem("setbreak.v1")).rest.start +
+          ms -
+          Date.now();
+      }, ms);
+    };
+    const logFirst = async (weight, reps) => {
+      for (const [key, text] of [
+        ["weight", weight],
+        ["reps", reps],
+      ]) {
+        const field = label("Set 1 " + key);
+        await field.tap();
+        await p.keyboard.type(text, { delay: 75 });
+        assert.equal(await field.inputValue(), text);
+      }
+      await tap("Complete set 1");
     };
     try {
       await p.goto(base, { waitUntil: "networkidle", timeout: 90000 });
@@ -63,30 +83,32 @@ const assert = require("node:assert/strict");
       assert.equal(await txt("Leg press").count(), 0);
       await label("Search exercises").fill("squat");
       assert.equal(await txt("Squat").count(), 0);
-      await label("Search exercises").fill("incline dumbbell");
+      await label("Search exercises").fill("incline dumbbell bench press");
       await tap("Incline DB press");
       assert.equal((await data()).active.moves.at(-1).name, "Incline DB press");
       assert.equal((await data()).plan[0].lifts.length, 6);
-      await label("Set 1 weight").fill("125");
-      await label("Set 1 reps").fill("10");
-      await tap("Complete set 1");
+      await logFirst("125", "10");
       await tap("Guess the Calories");
       await label("Calorie estimate").fill("190");
       await label("Expand music").tap();
       await time(144000);
       await check("00:06");
       assert.ok(await label("Calorie estimate").isVisible());
-      await time(145000);
+      // Let real seconds elapse through the cutoff. Both displays must stay in sync.
       await check("GAME PAUSED");
-      await snap("countdown");
-      assert.equal(await p.getByTestId("rest-countdown").innerText(), "5");
-      assert.equal(await p.getByTestId("rest-timer").innerText(), "00:05");
       assert.equal(await label("Calorie estimate").count(), 0);
-      await time(149000);
-      assert.equal(await p.getByTestId("rest-countdown").innerText(), "1");
-      await time(150000);
+      for (let i = 5; i > 0; i--) {
+        await check("00:0" + i);
+        assert.equal(
+          await p.getByTestId("rest-countdown").innerText(),
+          String(i),
+        );
+        assert.equal(await p.getByTestId("rest-timer").innerText(), "00:0" + i);
+        if (i === 5) await snap("countdown");
+      }
       await check("Ready for set 2");
       await p.getByText(/\+30s/).tap();
+      await label("Calorie estimate").waitFor();
       assert.equal(await label("Calorie estimate").inputValue(), "190");
       await time(175000);
       await check("GAME PAUSED");
@@ -100,7 +122,6 @@ const assert = require("node:assert/strict");
       await tap("Split");
       await tap("Choose a split");
       await p.setViewportSize({ width: 320, height: 568 });
-      await p.evaluate(() => (window.off = null));
       await tap("Custom split");
       await label("Monday workout").fill("Chest");
       await label("Wednesday").tap();
@@ -143,11 +164,16 @@ const assert = require("node:assert/strict");
       await tap("Done planning");
       await check("Start workout");
       await tap("Start workout");
-      await label("Set 1 weight").fill("15");
-      await label("Set 1 reps").fill("12");
-      await tap("Complete set 1");
+      await logFirst("15", "12");
       await tap("Tournament");
       await tap("Workout log");
+      await p.getByTestId("rest-timer").waitFor();
+      const deadline = (await data()).rest.end;
+      await tap("Add exercise");
+      await p.getByTestId("rest-timer").waitFor();
+      await label("Search exercises").fill("pushups");
+      await tap("Push-up");
+      assert.equal((await data()).rest.end, deadline);
       await p.getByTestId("rest-timer").waitFor();
       await tap("Finish");
       await tap("Save workout");

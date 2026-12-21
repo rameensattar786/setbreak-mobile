@@ -9,6 +9,7 @@ import {
   groups,
   liftId,
   matchName,
+  recommended,
   type Group,
 } from "./plans";
 import type { Lift, State } from "./workout";
@@ -19,12 +20,14 @@ export function ExercisePicker({
   lifts,
   active,
   add,
+  top,
 }: {
   s: State;
   title: string;
   lifts: Lift[];
   active: boolean;
   add: (name: string, remember: boolean) => void;
+  top: () => void;
 }) {
   const [query, setQuery] = useState(""),
     [group, choose] = useState<Group>();
@@ -34,7 +37,12 @@ export function ExercisePicker({
   const muscles = focusGroups(title);
   const name = cleanName(query),
     match = matchName(s, name);
-  const sections = findExercises(title, name, group);
+  const overview = !group && !name && muscles.length === groups.length;
+  const sections = overview ? [] : findExercises(title, name, group);
+  const filter = (muscle?: Group) => {
+    choose(muscle);
+    top();
+  };
   const used = new Set(lifts.map((l) => l.id));
   const relevant = new Set(
     [...s.plan, ...s.history]
@@ -139,15 +147,7 @@ export function ExercisePicker({
           </View>
         </Pressable>
       )}
-      {name && !match && (
-        <B
-          title={"Create “" + name + "”"}
-          kind="lime"
-          disabled={used.has(liftId(name))}
-          on={() => add(name, remember)}
-        />
-      )}
-      {muscles.length > 1 && (
+      {muscles.length > 1 && !name && (
         <View style={styles.wrap}>
           {muscles.map((g) => (
             <B
@@ -155,22 +155,28 @@ export function ExercisePicker({
               title={g}
               selected={g === group}
               kind={g === group ? "lime" : "card"}
-              on={() => choose(group === g ? undefined : g)}
+              on={() => filter(group === g ? undefined : g)}
             />
           ))}
         </View>
       )}
       {group && (
         <B
-          title="Show all day muscles"
+          title={"Clear " + group + " filter"}
           kind="plain"
-          on={() => choose(undefined)}
+          on={() => filter()}
         />
       )}
       {!!custom.length && (
         <View>
           <Tag>YOUR EXERCISES</Tag>
           {custom.map(row)}
+        </View>
+      )}
+      {overview && (
+        <View>
+          <Tag>COMMON EXERCISES</Tag>
+          {recommended("Full body").map((l) => row(l.name))}
         </View>
       )}
       {sections.map(({ group: g, names }) => {
@@ -185,7 +191,7 @@ export function ExercisePicker({
                   kind="plain"
                   title={"See all " + names.length}
                   label={"See all " + g}
-                  on={() => choose(g)}
+                  on={() => filter(g)}
                 />
               )}
             </Row>
@@ -193,12 +199,19 @@ export function ExercisePicker({
           </View>
         );
       })}
-      {!sections.length && !custom.length && (
+      {name && !match && (
+        <B
+          title={"Create “" + name + "”"}
+          kind={sections.length || custom.length ? "card" : "lime"}
+          disabled={used.has(liftId(name))}
+          on={() => add(name, remember)}
+        />
+      )}
+      {!!name && !!match && !sections.length && !custom.length && (
         <Hint>
-          No matches for this day.{" "}
           {group
-            ? "Try a different muscle."
-            : "You can add a custom name above."}
+            ? "Clear the muscle filter to search the whole day."
+            : "That exercise belongs to a different training day."}
         </Hint>
       )}
     </>

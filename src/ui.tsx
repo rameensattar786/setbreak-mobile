@@ -207,6 +207,8 @@ export function Field(p: TextInputProps) {
       keyboardAppearance="dark"
       returnKeyType="done"
       {...p}
+      // Web defers selection. On a blank field that can select the first digit typed.
+      selectTextOnFocus={p.selectTextOnFocus && !!p.value}
       style={[styles.field, p.style]}
     />
   );

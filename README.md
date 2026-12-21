@@ -20,7 +20,9 @@ To start a workout from scratch, use **My workouts** or the native app.
 
 **Add exercise** beside the current lift adds a different exercise. **Add set** adds a row to the current one. Turn on **Save to weekly plan** to keep a new exercise next week. This starts on for blank days. Later additions to a planned routine default to the current session.
 
-The day name filters exercises. Try Chest, Upper, Push, or Chest & Back. Other names such as Workout A let you browse all muscle groups. Use the search box to filter by name or create a custom exercise. Recommended templates are editable examples. Run `npm run test:splits` against the running web app to check setup, live additions, the countdown and workout history.
+The day name filters exercises. Try Chest, Upper, Push, or Chest & Back. Full Body and unnamed routines show six common lifts and filters for all muscle groups. Search accepts names and abbreviations like RDL, OHP and DB. Choosing a match keeps the original lift history together. You can also type a custom name.
+
+Run `npm run test:splits` against the running web app to check setup, touch input, mid-rest additions, countdown timing and workout history. The test uses Chrome by default. Set `TEST_BROWSER=webkit` for Playwright WebKit. Set `WEBKIT_BIN` only if the installed Playwright WebKit executable is outside the default location.
 
 ## Workout streak and reset
 

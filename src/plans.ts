@@ -259,7 +259,10 @@ const tags: [RegExp, Group[]][] = [
   [/\b(core|abs)\b/, ["Core"]],
 ];
 export function focusGroups(title: string): Group[] {
-  const key = title.toLowerCase().replace(/upper\s+(push|pull)/g, "$1");
+  // In "lower back" and "upper chest", the qualifier describes the muscle.
+  const key = liftId(title)
+    .replace(/\b(?:upper|lower)[ -]+(back|chest|pecs?|abs)\b/g, "$1")
+    .replace(/\bupper(?:[ -]+body)?[ -]+(push|pull)\b/g, "$1");
   const matching = new Set(
     tags.flatMap(([pattern, muscles]) => (pattern.test(key) ? muscles : [])),
   );
@@ -269,15 +272,42 @@ export const cleanName = (s: string) => s.trim().replace(/\s+/g, " ");
 export const liftId = (s: string) => cleanName(s).toLowerCase();
 const normalize = (s: string) =>
   liftId(s)
-    .replace(/[-–]/g, " ")
-    .replace(/\bdb\b/g, "dumbbell")
-    .replace(/\bbb\b/g, "barbell")
-    .replace(/\b(flies|flyes)\b/g, "fly")
-    .replace(/\b(extensions|pushdowns|curls|raises|rows|presses)\b/g, (word) =>
-      word === "presses" ? "press" : word.slice(0, -1),
+    .replace(/[\s–-]+/g, " ")
+    .replace(/\b(dbs?|dumbbells?)\b/g, "dumbbell")
+    .replace(/\b(bbs?|barbells?)\b/g, "barbell")
+    .replace(/\brdls?\b/g, "romanian deadlift")
+    .replace(/\bohp\b/g, "overhead press")
+    .replace(/\b(push|pull|chin|sit|step) ?ups?\b/g, "$1 up")
+    .replace(/\b(push|pull) ?downs?\b/g, "$1down")
+    .replace(/\b(flies|flyes|flys)\b/g, "fly")
+    .replace(/\b(bicep|tricep)s?\b/g, "$1")
+    .replace(
+      /\b(extensions|curls|raises|rows|presses|squats|deadlifts|dips|kickbacks|lunges|shrugs|thrusts)\b/g,
+      (word) => (word === "presses" ? "press" : word.slice(0, -1)),
     );
+// Search terms never change the stored lift name or its progress chart ID.
+const aliases: Record<string, string> = {
+  "Bench press": "flat barbell bench press",
+  "Incline DB press": "incline dumbbell bench press",
+  "Dumbbell bench press": "flat dumbbell press",
+  "Incline bench press": "incline barbell bench press",
+  "Decline bench press": "decline barbell bench press",
+  "Decline dumbbell press": "decline dumbbell bench press",
+  "Pec deck": "butterfly machine chest fly",
+  "Overhead rope extension": "overhead cable rope triceps extension",
+  "Rope pushdown": "cable rope triceps pushdown",
+  "Skull crusher": "lying triceps extension",
+  "Leg curl": "hamstring curl",
+  "Bulgarian split squat": "rear foot elevated split squat",
+};
 export const exerciseNames = groups.flatMap((g) => exercises[g]);
 const builtins = new Map(exerciseNames.map((x) => [liftId(x), x]));
+const keywords = new Map(
+  exerciseNames.map((name) => [
+    name,
+    normalize(name + " " + (aliases[name] ?? "")),
+  ]),
+);
 export function matchName(s: State, name: string) {
   const id = liftId(name);
   return builtins.get(id) ?? s.custom.find((x) => liftId(x) === id);
@@ -290,7 +320,7 @@ export function findExercises(title: string, query: string, muscle?: Group) {
     .map((group) => ({
       group,
       names: exercises[group].filter((name) => {
-        const value = normalize(name);
+        const value = keywords.get(name)!;
         return words.every((w) => value.includes(w));
       }),
     }))

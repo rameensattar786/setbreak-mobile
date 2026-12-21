@@ -56,6 +56,10 @@ test("Day filters, multiple muscles, abbreviations and typed names", () => {
     exerciseNames.length,
   );
   assert.deepEqual(focusGroups("Chest day"), ["Chest"]);
+  assert.deepEqual(focusGroups("Upper chest"), ["Chest"]);
+  assert.deepEqual(focusGroups("Lower back"), ["Back"]);
+  assert.deepEqual(focusGroups("Upper body push"), focusGroups("Push"));
+  assert.deepEqual(focusGroups("Upper back & biceps"), ["Back", "Biceps"]);
   assert.deepEqual(focusGroups("Chest + Back"), ["Chest", "Back"]);
   assert.ok(findExercises("Chest", "")[0].names.length >= 30);
   assert.deepEqual(findExercises("Upper", "squat"), []);
@@ -73,6 +77,28 @@ test("Day filters, multiple muscles, abbreviations and typed names", () => {
   assert.ok(recommended("Push").some((l) => l.name === "Triceps pushdown"));
   assert.equal(recommended("Custom day").length, 0);
   assert.equal(makeLift("  My   Press ").id, "my press");
+});
+test("Exercise nicknames resolve to the original names within the day's muscle groups", () => {
+  for (const [day, term, lift] of [
+    ["Push", "barbell bench press", "Bench press"],
+    ["Chest", "incline dumbbell bench press", "Incline DB press"],
+    ["Upper", "pushups", "Push-up"],
+    ["Pull", "chin ups", "Chin-up"],
+    ["Lower", "RDLs", "Romanian deadlift"],
+    ["Upper", "OHP", "Overhead press"],
+    ["Chest", "cable flys", "Cable fly"],
+    ["Push", "tricep rope extensions", "Overhead rope extension"],
+    ["Push", "rope push downs", "Rope pushdown"],
+  ]) {
+    assert.ok(
+      findExercises(day, term)
+        .flatMap((x) => x.names)
+        .includes(lift),
+      term,
+    );
+  }
+  assert.deepEqual(findExercises("Chest", "OHP"), []);
+  assert.deepEqual(findExercises("Upper", "RDL"), []);
 });
 test("A blank day can be built during training. New moves survive reload and preserve the selected exercise", () => {
   const s = fresh();

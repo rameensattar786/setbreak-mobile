@@ -1396,6 +1396,7 @@ function Dashboard({ restart }: { restart: () => void }) {
         const active = page === "AddMove" && !!a;
         return (
           <ExercisePicker
+            top={top}
             s={s}
             title={active ? a.title : d.title}
             lifts={active ? a.moves : d.lifts}
@@ -1759,7 +1760,9 @@ function Dashboard({ restart }: { restart: () => void }) {
             scrollEnabled={!dragging || !onRest}
             ref={scroll}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            // WebKit scrolls focused inputs into view. RN Web treats that as
+            // a drag and can dismiss the keyboard in the middle of a number.
+            keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
               paddingTop: inLog ? 7 : 14,
