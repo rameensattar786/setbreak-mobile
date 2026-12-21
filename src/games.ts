@@ -11,13 +11,30 @@ export const games = [
   "Basketball Flick",
   "Tower Stack",
   "Repdoku",
-  "Number Sequence",
   "Muscle Anatomy",
   "Fitness Trivia",
   "Guess the Calories",
   "Letter Lift",
 ] as const;
 export type Game = (typeof games)[number];
+
+// A saved rest may point to a game that no longer ships with the app.
+export function restoreGames(s: State) {
+  const { settings, rest } = s;
+  const available = (name: string) => games.some((game) => game === name);
+  settings.favorites = settings.favorites.filter(available);
+  if (!["picker", "shuffle", "timer", ...games].includes(settings.auto))
+    settings.auto = "picker";
+  if (s.last && !available(s.last)) delete s.last;
+  if (rest?.game && !available(rest.game)) {
+    delete rest.game;
+    if (rest.mode === "game") rest.mode = settings.games ? "picker" : "timer";
+  }
+  for (const scores of [s.games, s.best])
+    for (const name of Object.keys(scores))
+      if (!available(name)) delete scores[name as Game];
+}
+
 export type Play = {
   score: number;
   golf: Golf;

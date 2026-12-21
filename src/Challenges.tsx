@@ -2,7 +2,7 @@ import { Platform, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
 import { bodyBack } from "react-native-body-highlighter/dist/assets/bodyBack";
-import { muscles, quiz, sequence, rotate, puzzle } from "./puzzles";
+import { muscles, quiz, rotate, puzzle } from "./puzzles";
 import { type Game, type Play } from "./games";
 import { B, T, Hint, Tag, c, styles } from "./ui";
 export function Challenges({
@@ -16,7 +16,6 @@ export function Challenges({
 }) {
   const q = p.q,
     i = q.round,
-    seq = sequence(i),
     [prompt, answer, b, d, reason, src] = quiz[i % quiz.length],
     muscle = muscles[i % muscles.length];
   function award(points: number, detail: string) {
@@ -32,24 +31,6 @@ export function Challenges({
       <Tag>
         {p.score} PTS / ROUND {i + 1}
       </Tag>
-      {g === "Number Sequence" && (
-        <>
-          <Hint>Find the missing number.</Hint>
-          <View style={styles.card}>
-            <T z={22}>{seq.question}</T>
-          </View>
-          {!over &&
-            seq.options.map((n) => (
-              <B
-                key={n}
-                title={String(n)}
-                on={() =>
-                  award(n === seq.answer ? 1 : 0, seq.answer + " · " + seq.rule)
-                }
-              />
-            ))}
-        </>
-      )}
       {g === "Fitness Trivia" && (
         <>
           <Hint>

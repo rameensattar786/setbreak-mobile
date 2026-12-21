@@ -129,7 +129,6 @@ const assert = require("node:assert/strict");
       ["Basketball Flick", "swipe"],
       ["Tower Stack", "stack"],
       ["Repdoku", "repdoku"],
-      ["Number Sequence", "number"],
       ["Muscle Anatomy", "body"],
       ["Fitness Trivia", "Two"],
       ["Guess the Calories", "food"],
@@ -158,9 +157,6 @@ const assert = require("node:assert/strict");
         case "food":
           await p.getByLabel("Calorie estimate").fill("110");
           await tap("Check estimate");
-          break;
-        case "number":
-          await tap("9");
           break;
         case "letters":
           for (const x of "SQUAT") await tap(x);

@@ -76,7 +76,13 @@ import {
 import { SplitSetup } from "../src/SplitSetup";
 import { ExercisePicker } from "../src/ExercisePicker";
 import { matchName, makeLift, needsSetup, recommended } from "../src/plans";
-import { games, type Game, launch, countdownMs } from "../src/games";
+import {
+  games,
+  type Game,
+  launch,
+  countdownMs,
+  restoreGames,
+} from "../src/games";
 import { isDemo, read, reset, watchReset, write } from "../src/storage";
 import { buzz, schedule, optIn } from "../src/feedback";
 import { Island } from "../src/Island";
@@ -225,6 +231,7 @@ export default function App() {
 function Dashboard({ restart }: { restart: () => void }) {
   const [s] = useState(() => {
       const state = read();
+      restoreGames(state);
       const stack = state.games["Tower Stack"];
       if (stack) stack.stack = upgradeTower(stack.stack);
       const hoops = state.games["Basketball Flick"];

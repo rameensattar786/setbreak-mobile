@@ -113,35 +113,6 @@ export function marks(word: string, guess: string) {
     return "↔";
   });
 }
-export function sequence(i: number) {
-  const step = 2 + (i % 6),
-    start = 1 + ((i * 7) % 19);
-  const kind = i < 3 ? 0 : i < 6 ? 1 : i % 3;
-  const values = [start];
-  for (let j = 1; j <= 5; j++) {
-    const a = values[j - 1];
-    values.push(
-      kind === 0
-        ? a + step
-        : kind === 1
-          ? a + (j % 2 ? step : step + 3)
-          : a * 2 + step,
-    );
-  }
-  const answer = values[4],
-    rule = [
-      "Add " + step,
-      "Alternate +" + step + " and +" + (step + 3),
-      "Double, then add " + step,
-    ][kind];
-  const options = [answer, answer - 1, answer + step, answer + 1];
-  return {
-    question: values.map((x, j) => (j === 4 ? "?" : x)).join("   "),
-    answer,
-    rule,
-    options: rotate(options, i * 3 + 1),
-  };
-}
 export function rotate<T>(values: T[], i: number) {
   return values
     .slice(i % values.length)

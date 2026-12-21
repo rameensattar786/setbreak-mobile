@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bodyFront } from "react-native-body-highlighter/dist/assets/bodyFront";
 import { bodyBack } from "react-native-body-highlighter/dist/assets/bodyBack";
-import { muscles, marks, sequence, quiz, targets } from "../src/puzzles";
-import { games, retry, canPlay, launch } from "../src/games";
+import { muscles, marks, quiz, targets } from "../src/puzzles";
+import { games, retry, canPlay, launch, restoreGames } from "../src/games";
 import {
   basket,
   boardHalfWidth,
@@ -216,12 +216,7 @@ test("anatomy answer regions have paired or common SVG paths on the displayed si
     assert.ok(p?.common?.length || (p?.left?.length && p?.right?.length), slug);
   }
 });
-test("local question rounds, estimates, distractors and duplicate letters", () => {
-  for (let i = 0; i < 75; i++) {
-    const { answer, options } = sequence(i);
-    assert.ok(options.includes(answer));
-    assert.equal(new Set(options).size, 4);
-  }
+test("local trivia questions, distractors and duplicate letters", () => {
   assert.equal(new Set(quiz.map((q) => q[0])).size, quiz.length);
   assert.ok(
     quiz.every((q) => q.length === 6 && new Set(q.slice(1, 4)).size === 3),
@@ -229,6 +224,34 @@ test("local question rounds, estimates, distractors and duplicate letters", () =
   assert.deepEqual(marks("APPLE", "ALLEY"), ["✓", "↔", "–", "↔", "–"]);
   assert.deepEqual(marks("LEVEL", "EERIE"), ["↔", "✓", "–", "–", "–"]);
   assert.ok(targets.every((w) => w.length === 5));
+});
+test("retiring a game preserves the rest deadline and other saved games", () => {
+  const s = fresh();
+  const rest = {
+    id: "test",
+    start: 0,
+    end: 150000,
+    original: 150000,
+    origin: "0-0",
+    extended: false,
+    mode: "picker" as const,
+  };
+  s.rest = rest;
+  const saved = launch(s, rest, "Repdoku");
+  saved.score = s.best.Repdoku = 50;
+  s.settings.favorites = ["Repdoku"];
+  const old = JSON.parse(JSON.stringify(s));
+  old.settings.favorites.push("Retired");
+  old.settings.auto = old.last = old.rest.game = "Retired";
+  old.best.Retired = 80;
+  old.games.Retired = saved;
+  restoreGames(old);
+  delete s.last;
+  delete s.rest.game;
+  s.rest.mode = "picker";
+  assert.deepEqual(old, s);
+  restoreGames(old);
+  assert.deepEqual(old, s);
 });
 test("every game rejects input at zero, serializes and retries without changing rest", () => {
   const s = fresh();

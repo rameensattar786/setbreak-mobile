@@ -4,7 +4,7 @@
 
 - The automated suite covers 120, 150, 180 and invalid seconds, a late extension, a second expiry, early exit, stale input, disabled alerts, undo and redo, two workouts, unit conversion and matching previous sets.
 - Deterministic golf tests play all 18 holes at 30, 60 and 120 frames per second. They check both rails on Twin Gates, shot previews, surfaces, rotating blades, portals, boosters, retries, score migration and a saved tournament shot. The Chrome test inspects both rendered rails, makes a touch putt through the center and checks the saved personal best.
-- Other game tests cover scoring and collision rules, paired anatomy geometry, word duplicates, sequence choices and calorie scoring.
+- Other game tests cover scoring and collision rules, paired anatomy geometry, word duplicates, Repdoku solutions and calorie scoring.
 - The Chrome suite uses React Native Web at 393 × 852 with additional logging checks at 375 × 667 and 430 × 932. It creates a plan, logs sets, opens every game and the scorecard, interacts with the games, opens the island, advances time, checks both expiries, reloads, edits a second session and switches to kg. The app contains no shortened timer.
 - The web screens were compared with the phone design. Corrections included set field width, SVG taps, compact controls and a missing pause glyph in the prototype.
 - Metro exported both mobile bundles. Expo generated Android sources and discovered the local module. The Windows host lacked Java, Android SDK, attached test phones, Xcode and an iOS simulator. Gradle stopped before compilation. The bundles do not prove the native builds run.
