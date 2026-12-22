@@ -78,6 +78,7 @@ const assert = require("node:assert/strict");
     }
     await tap("Mini Golf");
     await snap("golf");
+    assert.equal(await p.getByTestId("plate-bumper").count(), 1);
     await p.mouse.move(155, 450);
     await p.mouse.down();
     await p.mouse.move(155, 540, { steps: 10 });
@@ -90,10 +91,22 @@ const assert = require("node:assert/strict");
     // An invisible rectangle used to bounce shots on hole 7. Check the
     // actual SVG coordinates and follow a touch putt through the opening.
     for (const [index, expected] of [
-      [46, 139, 126, 169, 16],
-      [214, 169, 294, 139, 16],
+      [46, 139, 126, 169, 9],
+      [214, 169, 294, 139, 9],
     ].entries()) {
       const rail = p.getByTestId("rail-" + index);
+      for (const side of [0, 1]) {
+        const end = p.getByTestId("rail-" + index + "-head-" + side);
+        const [x1, y1, x2, y2, width] = await end.evaluate((el) =>
+          ["x1", "y1", "x2", "y2", "stroke-width"].map((key) =>
+            Number(el.getAttribute(key)),
+          ),
+        );
+        assert.equal(width, 16);
+        assert.ok(Math.abs(Math.hypot(x2 - x1, y2 - y1) - 16) < 0.001);
+        assert.equal((x1 + x2) / 2, expected[2 * side]);
+        assert.equal((y1 + y2) / 2, expected[2 * side + 1]);
+      }
       assert.ok(await rail.isVisible());
       assert.deepEqual(
         await rail.evaluate((el) =>
@@ -132,8 +145,9 @@ const assert = require("node:assert/strict");
       .waitFor();
     await snap("golf-card");
     await tap("03");
-    await check("Pinball Pines");
-    const rotor = p.getByTestId("windmill");
+    await check("Power Clean");
+    const rotor = p.getByTestId("rotating-bar");
+    assert.equal(await p.getByTestId("plate-bumper").count(), 4);
     const firstAngle = await rotor.getAttribute("x1");
     await p.waitForTimeout(250);
     assert.notEqual(await rotor.getAttribute("x1"), firstAngle);
@@ -156,7 +170,7 @@ const assert = require("node:assert/strict");
           await p.mouse.up();
           break;
         case "stack":
-          await p.getByLabel("Drop block").click();
+          await p.getByLabel("Drop plate").click();
           break;
         case "repdoku":
           await p.getByTestId("rep-22").click();

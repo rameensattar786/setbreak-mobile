@@ -12,7 +12,8 @@ import Svg, {
   RadialGradient,
   Stop,
 } from "react-native-svg";
-import { W, H, holes, type Rail } from "./courses";
+import { W, H, headReach, holes, type Bar } from "./courses";
+import { plates, WeightPlate } from "./WeightPlate";
 import { radius } from "./golf";
 
 const palettes = [
@@ -129,18 +130,52 @@ function Palm({ p }: { p: Palette }) {
     </>
   );
 }
+function OutdoorGym() {
+  return (
+    <G>
+      <Path d="M-20 -7H16L24 0H-12Z" fill="#182e4b" opacity={0.45} />
+      <Path
+        d="M-12 -5V-33H12V-5M-16 -4H-8M8 -4H16"
+        fill="none"
+        stroke="#122340"
+        strokeWidth={4}
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M-13 -8V-33H12M11 -32V-8"
+        fill="none"
+        stroke="#79bafb"
+        strokeWidth={1.7}
+      />
+      <Path d="M-25 -22H25" stroke="#182744" strokeWidth={4} />
+      <Path d="M-25 -23H25" stroke="#ebfaff" strokeWidth={2} />
+      {[-1, 1].map((d) => (
+        <G key={d} transform={"scale(" + d + " 1)"}>
+          <Rect x={15} y={-30} rx={2} width={6} height={16} fill="#971c39" />
+          <Rect x={15} y={-30} rx={2} width={5} height={12} fill="#ff534c" />
+          <Path d="M16 -28H19" stroke="#ffe190" strokeWidth={2} />
+        </G>
+      ))}
+      <Path d="M0 -10V-5M7 -6V2M3 3H12" stroke="#1e3046" strokeWidth={3} />
+      <Path d="M-6 -12H5L13 -5V-2H2L-6 -9Z" fill="#132749" />
+      <Path d="M-6 -12H5L13 -5H2Z" fill="#5299f6" />
+    </G>
+  );
+}
 function Islet({
   x,
   y,
   size,
   world,
   p,
+  gym,
 }: {
   x: number;
   y: number;
   size: number;
   world: number;
   p: Palette;
+  gym: boolean;
 }) {
   return (
     <G transform={"translate(" + x + "," + y + ") scale(" + size + ")"}>
@@ -156,14 +191,17 @@ function Islet({
         fill={["#99ce59", "#ffe19d", "#f3fdff"][world]}
       />
       <Ellipse cx={6} cy={-5} rx={14} ry={4} fill="#19334e" opacity={0.3} />
-      <G y={-5}>
-        {world === 1 ? <Palm p={p} /> : <Pine p={p} ice={world === 2} />}
-      </G>
+      {!gym && (
+        <G y={-5}>
+          {world === 1 ? <Palm p={p} /> : <Pine p={p} ice={world === 2} />}
+        </G>
+      )}
       <G transform="translate(-15,-2) scale(.65)">
         {world === 1 ? <Palm p={p} /> : <Pine p={p} ice={world === 2} />}
       </G>
       <Path d="M12 1L17 -8L24 -5L23 1Z" fill={p.stone} />
       <Path d="M12 1L17 -8L18 -2Z" fill="#fff" opacity={0.62} />
+      {gym && <OutdoorGym />}
     </G>
   );
 }
@@ -245,84 +283,165 @@ const islands = [
   ],
 ] as const;
 
-function Board({ rail, p, id }: { rail: Rail; p: Palette; id: string }) {
-  const { x1, y1, x2, y2, r } = rail;
+// Rails and weights use the same three capsules as the physics engine.
+export function Barbell({
+  parts: [grip, left, right],
+  id,
+  spinning = false,
+}: {
+  parts: Bar;
+  id: string;
+  spinning?: boolean;
+}) {
+  const { x1, y1, x2, y2, r } = grip;
   const length = Math.hypot(x2 - x1, y2 - y1);
+  const turn = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
   const edge = { x1, y1, x2, y2, strokeLinecap: "round" as const };
   return (
     <G>
       <Line
         {...edge}
-        y1={y1 + 5}
-        y2={y2 + 5}
-        stroke="#083d3b"
-        opacity={0.32}
-        strokeWidth={r * 2 + 3}
+        y1={y1 + 3}
+        y2={y2 + 3}
+        stroke="#143d3d"
+        strokeWidth={r * 2 + 2}
+        opacity={0.35}
       />
-      <Line {...edge} testID={id} stroke="#653829" strokeWidth={r * 2} />
-      <Line {...edge} stroke={p.bank} strokeWidth={r * 2 - 2} />
-      <Line
-        {...edge}
-        y1={y1 - 2}
-        y2={y2 - 2}
-        stroke={p.wood}
-        strokeWidth={r * 2 - 5}
-      />
-      <Line
-        {...edge}
-        y1={y1 - 6}
-        y2={y2 - 6}
-        stroke="#fff3bc"
-        strokeWidth={1.5}
-      />
-      <G
-        transform={
-          "translate(" +
-          x1 +
-          "," +
-          (y1 - 2) +
-          ") rotate(" +
-          (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI +
-          ")"
-        }
-      >
-        {Array.from({ length: Math.floor(length / 32) }, (_, k) => (
-          <Path
-            key={k}
-            d={
-              "M" +
-              (length * (k + 1)) / (Math.floor(length / 32) + 1) +
-              " -5v10"
-            }
-            stroke={p.bank}
-            strokeWidth={1.4}
-            opacity={0.7}
-          />
-        ))}
+      <Line {...edge} testID={id} stroke="#17253d" strokeWidth={r * 2} />
+      <G transform={"translate(" + x1 + " " + y1 + ") rotate(" + turn + ")"}>
+        <Path d={"M0 0H" + length} stroke="#8395af" strokeWidth={r * 2 - 2.5} />
+        <Path
+          d={"M0 " + -r * 0.38 + "H" + length}
+          stroke="#f1ffff"
+          strokeWidth={r * 0.64}
+        />
+        <Path
+          d={"M" + length * 0.32 + " 0H" + length * 0.68}
+          stroke="#415474"
+          strokeWidth={r * 1.55}
+          strokeDasharray="1.3 2.6"
+        />
         {[0, length].map((x) => (
-          <Circle key={x} cx={x} r={2} fill={p.bank} />
+          <G
+            key={x}
+            transform={"translate(" + x + " 0) scale(" + (x ? -1 : 1) + " 1)"}
+          >
+            <Rect
+              x={5}
+              y={-r - 2}
+              width={6}
+              height={2 * r + 4}
+              rx={1.6}
+              fill="#18223b"
+            />
+            <Rect
+              x={7}
+              y={-r - 1}
+              width={2}
+              height={2 * r + 2}
+              fill="#ffcf49"
+            />
+          </G>
         ))}
       </G>
+      {[left, right].map(({ x1, y1, x2, y2, r }, i) => (
+        <G key={i}>
+          <Line
+            x1={x1 + 1}
+            y1={y1 + 4}
+            x2={x2 + 1}
+            y2={y2 + 4}
+            strokeWidth={r * 2 + 1}
+            strokeLinecap="round"
+            stroke="#063738"
+            opacity={0.36}
+          />
+          <Line
+            testID={id + "-head-" + i}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
+            strokeWidth={r * 2}
+            strokeLinecap="round"
+            stroke="#12213b"
+          />
+          <G
+            transform={
+              "translate(" +
+              (i ? edge.x2 : edge.x1) +
+              " " +
+              (i ? edge.y2 : edge.y1) +
+              ") rotate(" +
+              turn +
+              ")"
+            }
+          >
+            <Rect
+              x={-r + 1.6}
+              y={-headReach - r + 1.4}
+              width={r * 2 - 3.2}
+              height={(headReach + r) * 2 - 4.4}
+              rx={5.6}
+              fill={spinning ? "#d63240" : "#354669"}
+            />
+            <Path
+              d="M-5 -8Q-5 -13 0 -13H2Q5 -13 5 -9V-6H-5Z"
+              fill={spinning ? "#ff6154" : "#617597"}
+            />
+            <Path
+              d="M-3 -11Q0 -13 3 -11"
+              stroke="#e6f7ff"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              opacity={0.86}
+            />
+            <Path d="M-5 7H5" stroke="#0e203e" strokeWidth={1.5} />
+            <Rect
+              x={-5}
+              y={-4}
+              width={10}
+              height={8}
+              rx={2}
+              fill={spinning ? "#ffcf49" : "#369fff"}
+            />
+            <Path
+              d="M-3 -2H3"
+              stroke={spinning ? "#fffcad" : "#94e7ff"}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+            />
+          </G>
+        </G>
+      ))}
+      {spinning && (
+        <G x={(x1 + x2) / 2} y={(y1 + y2) / 2}>
+          <Circle r={5} fill="#17223e" />
+          <Circle r={3} fill="#ffd653" />
+        </G>
+      )}
     </G>
   );
 }
-function Bumper({ x, y, r }: { x: number; y: number; r: number }) {
+
+function Bumper({
+  x,
+  y,
+  r,
+  color,
+}: {
+  x: number;
+  y: number;
+  r: number;
+  color: number;
+}) {
   return (
-    <G transform={"translate(" + x + "," + y + ")"}>
-      <Ellipse cx={2} cy={5} rx={r + 2} ry={r} fill="#09374a" opacity={0.34} />
-      <Circle r={r} fill="#782645" />
-      <Circle cy={-2} r={r - 2} fill="url(#red)" />
-      <Circle
-        cy={-2}
-        r={r - 5}
-        fill="none"
-        stroke="#fff4cf"
-        strokeWidth={3}
-        strokeDasharray={[((r - 5) * Math.PI) / 6, ((r - 5) * Math.PI) / 6]}
-      />
-      <Circle cy={-2} r={r - 9} fill="#b21f3d" />
-      <Circle cy={-4} r={r - 9} fill="#ff6263" />
-      <Ellipse cx={-3} cy={-7} rx={4} ry={2} fill="#ffe1b6" opacity={0.8} />
+    <G transform={"translate(" + x + " " + y + ")"}>
+      <Ellipse cx={2} cy={4} rx={r + 1} ry={r} fill="#073740" opacity={0.38} />
+      <Circle cy={2} r={r} fill={plates[color].deep} />
+      <G transform={"scale(" + r / 50 + ")"} testID="plate-bumper">
+        <WeightPlate rubber={plates[color]} />
+      </G>
     </G>
   );
 }
@@ -390,7 +509,15 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
         opacity={0.75}
       />
       {decor.map(([a, b, s], i) => (
-        <Islet key={i} x={a} y={b} size={s} p={p} world={world} />
+        <Islet
+          key={i}
+          x={a}
+          y={b}
+          size={s}
+          p={p}
+          world={world}
+          gym={i === 0 || (i === 2 && s > 1)}
+        />
       ))}
       <Path
         d={coast}
@@ -523,7 +650,13 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
           key={i}
           transform={"translate(" + x + "," + y + ") rotate(" + angle + ")"}
         >
-          <Circle r={18} fill="#138783" stroke="#d5ff91" strokeWidth={2} />
+          <Circle r={18} fill="#184455" stroke="#d5ff91" strokeWidth={2} />
+          <Path
+            d="M-12 -10V10M12 -10V10"
+            stroke="#51daba"
+            strokeWidth={3}
+            strokeLinecap="round"
+          />
           <Path
             d="M-9 10l9 -6 9 6M-9 0l9 -6 9 6"
             fill="none"
@@ -552,11 +685,11 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
           />
         </G>
       ))}
-      {hole.rails.map((rail, i) => (
-        <Board key={i} rail={rail} p={p} id={"rail-" + i} />
+      {hole.bars.map((parts, i) => (
+        <Barbell key={i} parts={parts} id={"rail-" + i} />
       ))}
       {hole.posts.map((o, i) => (
-        <Bumper key={i} {...o} />
+        <Bumper key={i} {...o} color={[1, 0, 3][i % 3]} />
       ))}
       <Circle cx={sx} cy={sy} r={17} fill="#104e46" opacity={0.2} />
       <Circle
@@ -604,6 +737,12 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
           fill="none"
           stroke="#ffb27c"
           strokeWidth={2}
+        />
+        <Path
+          d="M7 -37h15M10 -41v8M19 -41v8M7 -39v4M22 -39v4"
+          stroke="white"
+          strokeWidth={2.2}
+          strokeLinecap="round"
         />
         <Circle cy={-47} r={2.4} fill="#fff5b7" />
       </G>

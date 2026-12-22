@@ -3,7 +3,7 @@ import { View, Pressable, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line, Path, G } from "react-native-svg";
 import { Map as MapIcon, RotateCcw, Flag } from "lucide-react-native";
 import { B, T, Row, Tag, styles, c, motion, Rise } from "./ui";
-import { blade, holes, H, W, worlds, type Spinner } from "./courses";
+import { spinningBar, holes, H, W, worlds } from "./courses";
 import {
   guide,
   idleSpin,
@@ -16,7 +16,7 @@ import {
   type Golf,
   type Impact,
 } from "./golf";
-import { Landscape, GolfBall } from "./GolfScene";
+import { Barbell, Landscape, GolfBall } from "./GolfScene";
 import { canPlay, recordHole } from "./games";
 import { buzz } from "./feedback";
 import { useViewport } from "./viewport";
@@ -36,41 +36,6 @@ const color = {
 };
 const icons = { size: 17, color: c.lime, strokeWidth: 2.1 };
 const numbered = (n: number) => String(n + 1).padStart(2, "0");
-
-function Windmill({ spinner, angle }: { spinner: Spinner; angle: number }) {
-  const { x1, y1, x2, y2, r } = blade(spinner, angle);
-  const edge = { x1, y1, x2, y2, strokeLinecap: "round" as const };
-  return (
-    <G>
-      <Line
-        {...edge}
-        y1={y1 + 4}
-        y2={y2 + 4}
-        stroke="#0a294b"
-        strokeWidth={r * 2 + 2}
-        opacity={0.3}
-      />
-      <Line {...edge} testID="windmill" stroke="#51364d" strokeWidth={r * 2} />
-      <Line {...edge} stroke="#ff5946" strokeWidth={r * 2 - 3} />
-      <Line
-        {...edge}
-        strokeLinecap="butt"
-        stroke="#fff5c7"
-        strokeWidth={r * 2 - 4}
-        strokeDasharray="9 9"
-      />
-      <Circle
-        cx={spinner.x}
-        cy={spinner.y}
-        r={r}
-        fill="#27334b"
-        stroke="#fff3ae"
-        strokeWidth={2}
-      />
-      <Circle cx={spinner.x} cy={spinner.y} r={4} fill="#ffce45" />
-    </G>
-  );
-}
 
 function Effect({ flash, t }: { flash: Flash; t: number }) {
   const win = flash.kind === "cup",
@@ -496,9 +461,13 @@ export function GolfCourse({
                 viewBox={"0 0 " + W + " " + H}
               >
                 {hole.spinner && (
-                  <Windmill
-                    spinner={hole.spinner}
-                    angle={celebrate?.spin ?? ball.spin}
+                  <Barbell
+                    id="rotating-bar"
+                    spinning
+                    parts={spinningBar(
+                      hole.spinner,
+                      celebrate?.spin ?? ball.spin,
+                    )}
                   />
                 )}
                 {trail.current.map(({ x, y }, i) => (

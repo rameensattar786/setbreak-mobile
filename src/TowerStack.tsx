@@ -119,8 +119,12 @@ function Stage({
             </T>
           </Row>
           <T
-            z={54}
-            style={[st.score, { transform: [{ scale: 1 + impact * 0.17 }] }]}
+            z={height < 430 ? 38 : 54}
+            style={[
+              st.score,
+              height < 430 && { lineHeight: 42 },
+              { transform: [{ scale: 1 + impact * 0.17 }] },
+            ]}
             accessibilityLabel={"Score " + t.points}
             accessibilityLiveRegion="polite"
           >
@@ -211,7 +215,7 @@ export function TowerStack({ s, save, endRest }: Props) {
         <View style={styles.flex}>
           <Tag>
             {sky.name.toUpperCase()} · {t.level}{" "}
-            {t.level === 1 ? "FLOOR" : "FLOORS"}
+            {t.level === 1 ? "PLATE" : "PLATES"}
           </Tag>
           <T z={26}>Tower Stack</T>
         </View>
@@ -224,12 +228,12 @@ export function TowerStack({ s, save, endRest }: Props) {
             {t.level === 0 && (
               <Row style={st.start} pointerEvents="none">
                 <Hand {...white} />
-                <T z={16}>Tap to stack</T>
+                <T z={16}>Tap to stack plates</T>
               </Row>
             )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Drop block"
+              accessibilityLabel="Drop plate"
               style={input}
               onPressIn={() => {
                 pressed.current = true;
@@ -268,7 +272,7 @@ export function TowerStack({ s, save, endRest }: Props) {
                 {t.points}
               </T>
               <T z={15}>
-                {t.level} {t.level === 1 ? "floor" : "floors"} · {t.perfects}{" "}
+                {t.level} {t.level === 1 ? "plate" : "plates"} · {t.perfects}{" "}
                 perfect · Best {best}
               </T>
               {paused && (
@@ -304,8 +308,8 @@ export function TowerStack({ s, save, endRest }: Props) {
             <View
               key={i}
               style={[
-                st.diamond,
-                { backgroundColor: i <= dots ? "#ffdf75" : "#4b5061" },
+                st.disc,
+                { borderColor: i <= dots ? "#ffdf75" : "#4b5061" },
               ]}
             />
           ))}
@@ -379,11 +383,12 @@ const st = StyleSheet.create({
     paddingVertical: 6,
   },
   combo: { justifyContent: "center", gap: 12, minHeight: 25 },
-  diamond: {
+  disc: {
     width: 10,
     height: 10,
-    borderRadius: 2,
-    transform: [{ rotate: "45deg" }],
+    borderRadius: 5,
+    borderWidth: 3,
+    borderColor: c.ink,
   },
   shade: {
     ...StyleSheet.absoluteFillObject,

@@ -25,10 +25,26 @@ const patch = (x: number, y: number, rx: number, ry: number) => ({
 });
 const pad = (x: number, y: number, angle = 0) => ({ x, y, angle });
 export type Spinner = { x: number; y: number; reach: number; speed: number };
-export function blade(s: Spinner, angle: number): Rail {
+// Both the artwork and ball use the same three capsules. The end weights
+// run perpendicular to the grip, including when the whole bar is turning.
+export const headReach = 8;
+function bar({ x1, y1, x2, y2, r }: Rail) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const dx = (-(y2 - y1) * headReach) / length,
+    dy = ((x2 - x1) * headReach) / length;
+  const head = (x: number, y: number) =>
+    rail(x - dx, y - dy, x + dx, y + dy, r);
+  return [
+    rail(x1, y1, x2, y2, length > 130 ? r : 4.5),
+    head(x1, y1),
+    head(x2, y2),
+  ] as const;
+}
+export type Bar = ReturnType<typeof bar>;
+export function spinningBar(s: Spinner, angle: number) {
   const dx = s.reach * Math.cos(angle),
     dy = s.reach * Math.sin(angle);
-  return rail(s.x - dx, s.y - dy, s.x + dx, s.y + dy, 8);
+  return bar(rail(s.x - dx, s.y - dy, s.x + dx, s.y + dy));
 }
 type Features = {
   spinner?: Spinner;
@@ -59,6 +75,7 @@ function hole(
     pads = [],
     portals,
   } = features;
+  const bars = rails.map(bar);
   return {
     name,
     tip,
@@ -67,7 +84,8 @@ function hole(
     shape,
     spinner: features.spinner,
     boundary,
-    rails,
+    bars,
+    rails: bars.flat(),
     posts,
     sand,
     pools,
@@ -135,11 +153,15 @@ const bend: XY[] = [
   [104, 149],
   [104, 63],
 ];
-export const worlds = ["Pine Lake", "Coral Keys", "Polar Pass"] as const;
+export const worlds = [
+  "Pine Lake Gym",
+  "Muscle Beach",
+  "Alpine Barbell",
+] as const;
 export const holes: Hole[] = [
   // Pine Lake • introduce banking and terrain one piece at a time.
   hole(
-    "Pine Cove",
+    "Warm-up",
     "Pull back anywhere to aim. Release to putt.",
     [112, 342],
     [232, 82],
@@ -164,8 +186,8 @@ export const holes: Hole[] = [
     },
   ),
   hole(
-    "Side Pocket",
-    "Bank off the left edge to get around the timber.",
+    "Bench Press",
+    "Bank off the left edge to clear the bar.",
     [237, 337],
     [236, 79],
     basin,
@@ -175,8 +197,8 @@ export const holes: Hole[] = [
     },
   ),
   hole(
-    "Pinball Pines",
-    "Time the spinner or bank off a red bumper.",
+    "Power Clean",
+    "Time the bar or bank off a weight plate.",
     [170, 345],
     [170, 78],
     basin,
@@ -188,7 +210,7 @@ export const holes: Hole[] = [
   ),
   hole(
     "The Switchback",
-    "Sand slows the ball. Try the angled rail.",
+    "Sand slows the ball. Try the angled dumbbell.",
     [254, 339],
     [95, 81],
     mirror(bend),
@@ -227,7 +249,7 @@ export const holes: Hole[] = [
   // Coral Keys • read the lane before committing to a bank.
   hole(
     "Twin Gates",
-    "Aim between the two rails.",
+    "Aim between the two dumbbells.",
     [170, 343],
     [170, 74],
     bridge,
@@ -262,7 +284,7 @@ export const holes: Hole[] = [
     },
   ),
   hole(
-    "Driftwood",
+    "Drop Set",
     "Skirt the sand or play a double bank.",
     [105, 340],
     [243, 79],
@@ -291,8 +313,8 @@ export const holes: Hole[] = [
     },
   ),
   hole(
-    "Coral Run",
-    "Watch the blade. Touch to lock in your timing.",
+    "Spin Class",
+    "Touch to hold the bar still while you aim.",
     [170, 345],
     [170, 74],
     [
@@ -330,7 +352,7 @@ export const holes: Hole[] = [
   // Polar Pass • tighter lines and shortcuts.
   hole(
     "Avalanche",
-    "Find the bank between the two snow fences.",
+    "Find the bank between the two barbells.",
     [90, 333],
     [254, 80],
     basin,
@@ -383,7 +405,7 @@ export const holes: Hole[] = [
   ),
   hole(
     "North Star",
-    "Use the angled boards to turn the corner.",
+    "Bank off the dumbbells to turn the corner.",
     [253, 331],
     [87, 330],
     horseshoe,
@@ -394,7 +416,7 @@ export const holes: Hole[] = [
     },
   ),
   hole(
-    "Aurora Falls",
+    "Final Rep",
     "A portal shortcut leads to the final green.",
     [170, 342],
     [170, 75],

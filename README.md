@@ -38,9 +38,9 @@ Setbreak uses your weekly split for workouts saved before streak tracking was ad
 
 ## Mini Golf
 
-Drag anywhere on the course opposite the direction you want to putt. Pull farther for more power and bring your finger back to the starting point to cancel. The dots show the first part of your shot, including banks off fixed obstacles. Moving blades stay out of the preview. Touch the board to hold the blade angle while aiming. It turns again on release.
+Drag anywhere on the course opposite the direction you want to putt. Pull farther for more power and bring your finger back to the starting point to cancel. The dots show the first part of your shot, including banks off fixed obstacles. Aim off a dumbbell’s narrow grip or its wider ends. Rotating barbells stay out of the preview. Touch the board to hold the bar still while aiming. It turns again on release.
 
-The ball needs to be rolling slowly when it reaches the rim. A fast shot skips over the cup and can still drop if it banks back at a slower speed. On **07 · Twin Gates**, try pulling straight down to about 61% power. Red bumpers kick the ball back, sand slows it down and water costs a stroke. Arrows give a directional boost and purple rings teleport the ball.
+The ball needs to be rolling slowly when it reaches the rim. A fast shot skips over the cup and can still drop if it banks back at a slower speed. On **07 · Twin Gates**, try pulling straight down to about 61% power. Weight plates kick the ball back, sand slows it down and water costs a stroke. Arrows give a directional boost and purple rings teleport the ball.
 
 **Choose hole** opens the scorecard. Tap any of the 18 holes to play, or use **Retry hole** to start the current hole over. Each score shows your lowest stroke count this workout and your all-time best. The total against par counts each completed hole once. You can switch games or return to the log and pick up the shot during your next rest. The workout scorecard clears when the workout ends. Personal bests carry over.
 
@@ -76,7 +76,7 @@ Solve a board for 10 points per kettlebell. Repdoku has 1,000 distinct puzzles f
 
 ## Tower Stack
 
-During rest, tap **Tower Stack**. Tap anywhere on the board when the moving slab lines up with the tower. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and preserves the platform. Every third consecutive perfect drop earns five points and restores some lost width and depth.
+During rest, tap **Tower Stack**. Tap anywhere on the board when the moving weight plate lines up with the stack. The gym changes light every eight plates. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and keeps the full plate. Every third consecutive perfect drop earns five points and restores some lost width and depth.
 
 A miss ends the run. **Play again** starts a new tower and keeps your high score. Pause, restart or switch games without changing your rest deadline. Run `npm run test:stack` against the web app to check touch timing, scoring, transitions and expiry.
 

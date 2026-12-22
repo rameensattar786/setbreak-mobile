@@ -34,7 +34,7 @@ const assert = require("node:assert/strict");
       assert.ok(box);
       await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     };
-    const drop = () => tap(label("Drop block"));
+    const drop = () => tap(label("Drop plate"));
     const now = Date.now();
     await p.clock.install({ time: new Date(now) });
     await p.goto(
@@ -52,6 +52,9 @@ const assert = require("node:assert/strict");
     await moving.waitFor();
     await p.clock.runFor(540);
     await snap("sunset");
+    await p.getByTestId("stack-gym").waitFor();
+    await p.getByTestId("moving-plate").waitFor();
+    await p.getByTestId("target-plate").waitFor();
     const initial = await shift();
     assert.ok(initial < 0);
     await drop();
@@ -134,7 +137,7 @@ const assert = require("node:assert/strict");
       await p.setViewportSize({ width, height });
       await p.clock.runFor(320);
       await snap("width-" + width);
-      const box = await label("Drop block").boundingBox();
+      const box = await label("Drop plate").boundingBox();
       assert.ok(
         box.x >= 0 &&
           box.x + box.width <= width &&
@@ -143,7 +146,7 @@ const assert = require("node:assert/strict");
     }
     await p.clock.fastForward(151000);
     await p.clock.runFor(480);
-    assert.equal(await label("Drop block").count(), 0);
+    assert.equal(await label("Drop plate").count(), 0);
     assert.equal((await stack()).points, 0);
     assert.deepEqual(errors, []);
     console.log(

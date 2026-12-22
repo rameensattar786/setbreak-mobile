@@ -4,9 +4,12 @@ import Svg, {
   G,
   Path,
   Circle,
+  Ellipse,
   LinearGradient,
   Stop,
+  type EllipseProps,
 } from "react-native-svg";
+import { plates, WeightPlate } from "./WeightPlate";
 import {
   aligned,
   base,
@@ -18,7 +21,7 @@ import {
 } from "./tower";
 
 export const W = 340;
-const thickness = 21;
+const thickness = 15;
 type V = [number, number];
 function screen(x: number, z: number, y = 0): V {
   return [(x - z) * 0.92, (x + z) * 0.42 - y];
@@ -27,188 +30,181 @@ function center(p: Slab) {
   return screen(p.x + p.w / 2, p.z + p.d / 2);
 }
 function zoom(p: Slab) {
-  return Math.min(1.52, 200 / (p.w + p.d));
+  return Math.min(1.94, 256 / (p.w + p.d));
 }
-function face(p: Slab) {
-  return (
-    "M" +
-    [
-      screen(p.x, p.z),
-      screen(p.x + p.w, p.z),
-      screen(p.x + p.w, p.z + p.d),
-      screen(p.x, p.z + p.d),
-    ].join("L") +
-    "Z"
-  );
-}
-function shade(hue: number, l: number, s = 0.82) {
-  const a = s * Math.min(l, 1 - l);
-  const channel = (n: number) => {
-    const k = (n + (hue + 3600) / 30) % 12;
-    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+
+// Project the circular rim through the same X and Z axes as the slide.
+// A trimmed plate can be narrower on either diagonal.
+function disc(p: Slab) {
+  const [x, y] = center(p);
+  const span = Math.hypot(p.w, p.d);
+  const rx = 0.46 * span,
+    ry = (0.42 * p.w * p.d) / span;
+  const lean = (0.21 * (p.w * p.w - p.d * p.d)) / span / rx;
+  return {
+    rx,
+    ry,
+    transform: "matrix(1 " + lean + " 0 1 " + x + " " + y + ")",
   };
-  return "rgb(" + channel(0) + "," + channel(8) + "," + channel(4) + ")";
 }
-function hueAt(level: number) {
-  return (((155 - level * 16) % 360) + 360) % 360;
+function Rim({ slab, ...props }: { slab: Slab } & EllipseProps) {
+  return <Ellipse {...disc(slab)} {...props} />;
 }
-
-// Top, front right, front left, underside and both back faces. Winding
-// determines which three surfaces are visible as the offcut turns in 3D.
-const surfaces = [
-  [0, 1, 2, 3],
-  [2, 1, 5, 6],
-  [3, 2, 6, 7],
-  [7, 6, 5, 4],
-  [0, 3, 7, 4],
-  [1, 0, 4, 5],
-];
-function mesh(p: Slab, turn = 0, alongX = true) {
-  const sine = Math.sin(turn),
-    cosine = Math.cos(turn);
-  const vertices: V[] = [];
-  for (const layer of [0, 1]) {
-    for (const [u, v] of [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    ]) {
-      let x = (u - 0.5) * p.w,
-        z = (v - 0.5) * p.d;
-      const h = (0.5 - layer) * thickness;
-      const side = alongX ? x : z;
-      const out = side * cosine + h * sine;
-      const y = h * cosine - side * sine;
-      if (alongX) x = out;
-      else z = out;
-      vertices.push(
-        screen(p.x + p.w / 2 + x, p.z + p.d / 2 + z, y - thickness / 2),
-      );
-    }
-  }
-  return surfaces.map((indices) => {
-    const points = indices.map((i) => vertices[i]);
-    const [a, b, c] = points;
-    if ((b[0] - a[0]) * (c[1] - a[1]) <= (b[1] - a[1]) * (c[0] - a[0]))
-      return null;
-    return "M" + points.join("L") + "Z";
-  });
+function rubber(level: number) {
+  return plates[((level % plates.length) + plates.length) % plates.length];
 }
-
-const Block = memo(function Block({
+const Plate = memo(function Plate({
   slab,
   level,
+  exposed = false,
   active = false,
-  turn = 0,
-  alongX = true,
+  target = false,
 }: {
   slab: Slab;
   level: number;
+  exposed?: boolean;
   active?: boolean;
-  turn?: number;
-  alongX?: boolean;
+  target?: boolean;
 }) {
-  const hue = hueAt(level);
-  const faces = mesh(slab, turn, alongX);
-  const rim =
-    "M" +
-    screen(slab.x, slab.z + slab.d) +
-    "L" +
-    screen(slab.x + slab.w, slab.z + slab.d) +
-    "L" +
-    screen(slab.x + slab.w, slab.z);
-  const colors = [
-    shade(hue, active ? 0.76 : 0.67),
-    shade(hue + 13, 0.375, 0.76),
-    shade(hue, 0.535),
-    shade(hue + 15, 0.28),
-    shade(hue, 0.45),
-    shade(hue + 6, 0.48),
-  ];
+  const p = rubber(level);
+  const { rx, ry, transform } = disc(slab);
+  const front = "M" + -rx + " 0a" + rx + " " + ry + " 0 0 0 " + 2 * rx + " 0";
+  const wall =
+    front + "v" + thickness + "a" + rx + " " + ry + " 0 0 1 " + -2 * rx + " 0Z";
   return (
-    <G>
-      {faces.map(
-        (d, i) =>
-          d && (
-            <Path
-              key={i}
-              d={d}
-              fill={colors[i]}
-              stroke={colors[i]}
-              strokeWidth={0.65}
-              strokeLinejoin="round"
-            />
-          ),
+    <G transform={transform}>
+      <Path d={wall} fill={p.edge} />
+      <Path d={wall} fill="url(#rubberGloss)" />
+      <Path
+        d={front}
+        transform={"translate(0 " + (thickness - 1) + ")"}
+        stroke={p.deep}
+        strokeWidth={2.5}
+        fill="none"
+      />
+      <Path
+        d={front}
+        transform={"translate(0 " + (thickness - 3.3) + ")"}
+        stroke={p.light}
+        strokeOpacity={0.5}
+        strokeWidth={0.9}
+        fill="none"
+      />
+      <Path
+        d={front}
+        transform="translate(0 3.5)"
+        stroke={p.deep}
+        strokeOpacity={0.4}
+        strokeWidth={1.5}
+        fill="none"
+      />
+      <Ellipse
+        rx={rx}
+        ry={ry}
+        fill={p.face}
+        stroke={p.deep}
+        strokeWidth={1.5}
+      />
+      {exposed && (
+        <G
+          testID={active ? "moving-plate" : target ? "target-plate" : undefined}
+          transform={"scale(" + rx / 50 + " " + ry / 50 + ")"}
+        >
+          <WeightPlate rubber={p} />
+        </G>
       )}
-      {!turn && (
-        <>
-          <Path d={faces[2]!} fill="url(#stackSide)" />
-          <Path d={faces[1]!} fill="url(#stackShade)" />
-          <Path
-            d={faces[0]!}
-            fill="url(#stackShine)"
-            stroke={active ? "#ffffed" : "#edffff"}
-            strokeOpacity={active ? 0.95 : 0.54}
-            strokeWidth={active ? 1.45 : 0.65}
-            strokeLinejoin="round"
-          />
-          <Path
-            d={rim}
-            y={thickness - 1}
-            stroke="#191557"
-            strokeOpacity={active ? 0.24 : 0.15}
-            strokeWidth={2}
-            fill="none"
-          />
-          <Path
-            d={rim}
-            fill="none"
-            stroke="#fff"
-            strokeOpacity={0.62}
-            strokeWidth={1.15}
-          />
-          <Path
-            d={
-              "M" +
-              screen(slab.x + slab.w, slab.z + slab.d) +
-              "v" +
-              (thickness - 1)
-            }
-            stroke="#fff"
-            strokeWidth={0.9}
-            strokeOpacity={0.32}
-          />
-        </>
-      )}
+      <Ellipse
+        rx={rx}
+        ry={ry}
+        fill="none"
+        stroke={active ? "white" : p.light}
+        strokeOpacity={active ? 0.95 : 0.7}
+        strokeWidth={active ? 1.4 : 0.85}
+      />
     </G>
   );
 });
 
+// The overhang is a circular segment. Rotate its cut face and curved
+// edge together about the cut's midpoint as it falls.
+function Offcut({
+  cut,
+  previous,
+  landing,
+  t,
+}: {
+  cut: Slab;
+  previous: Slab;
+  landing: Landing;
+  t: number;
+}) {
+  const alongX = landing.axis === "x",
+    side = landing.side;
+  const wide = alongX ? previous.w : previous.d,
+    depth = alongX ? previous.d : previous.w;
+  const width = alongX ? cut.w : cut.d;
+  const sweep = Math.acos(Math.max(-1, 1 - (2 * width) / wide));
+  const turn = side * t * 4.6,
+    cos = Math.cos(turn),
+    sin = Math.sin(turn);
+  const [cx, cy] = center(cut);
+  const p = rubber(landing.level);
+  const ring = (h: number) =>
+    Array.from({ length: 25 }, (_, i) => {
+      const angle = (i / 12 - 1) * sweep;
+      const a = (side * ((Math.cos(angle) - 1) * wide + width)) / 2;
+      const b = (Math.sin(angle) * depth) / 2;
+      const out = a * cos + h * sin;
+      const height = h * cos - a * sin - thickness / 2;
+      return alongX ? screen(out, b, height) : screen(b, out, height);
+    });
+  const top = ring(thickness / 2),
+    bottom = ring(-thickness / 2);
+  const sides = top.map((a, i) => {
+    const j = (i + 1) % top.length,
+      b = top[j],
+      c = bottom[j];
+    const visible =
+      ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) *
+        (alongX ? side : -side) <
+      0;
+    return visible ? "M" + [a, b, c, bottom[i]].join("L") + "Z" : "";
+  });
+  const up = cos * 0.84 + sin > 0;
+  return (
+    <G x={cx} y={cy}>
+      <Path
+        d={"M" + (up ? top : bottom).join("L") + "Z"}
+        fill={up ? p.face : p.deep}
+        stroke={p.light}
+        strokeWidth={0.8}
+      />
+      <Path
+        d={sides.slice(0, -1).join("")}
+        fill={p.edge}
+        stroke={p.edge}
+        strokeWidth={0.75}
+      />
+      {!!sides.at(-1) && <Path d={sides.at(-1)} fill={p.deep} />}
+    </G>
+  );
+}
 const Brushes = memo(function Brushes() {
   return (
     <Defs>
-      <LinearGradient id="stackSide" x1="0%" x2="100%" y1="0%" y2="5%">
-        <Stop offset="0%" stopColor="#fff" stopOpacity={0.22} />
-        <Stop offset="54%" stopColor="#fff" stopOpacity={0.03} />
-        <Stop offset="100%" stopColor="#302c8a" stopOpacity={0.09} />
-      </LinearGradient>
-      <LinearGradient id="stackShade" x1="0%" x2="100%" y1="0%" y2="0%">
-        <Stop offset="0%" stopColor="#121454" stopOpacity={0.22} />
-        <Stop offset="100%" stopColor="#6de8ff" stopOpacity={0.11} />
-      </LinearGradient>
-      <LinearGradient id="stackShine" x1="0%" x2="85%" y1="0%" y2="65%">
-        <Stop offset="0%" stopColor="#fff" stopOpacity={0.61} />
-        <Stop offset="38%" stopColor="#fff" stopOpacity={0.27} />
-        <Stop offset="38.5%" stopColor="#fff" stopOpacity={0.13} />
-        <Stop offset="51%" stopColor="#fff" stopOpacity={0.16} />
-        <Stop offset="100%" stopColor="#fff" stopOpacity={0} />
+      <LinearGradient id="rubberGloss" x1="0%" y1="0%" x2="100%" y2="0%">
+        <Stop offset="0%" stopColor="#080e36" stopOpacity={0.45} />
+        <Stop offset="12%" stopColor="#ffffff" stopOpacity={0.22} />
+        <Stop offset="35%" stopColor="#ffffff" stopOpacity={0.04} />
+        <Stop offset="72%" stopColor="#0c1236" stopOpacity={0.16} />
+        <Stop offset="91%" stopColor="#0c1236" stopOpacity={0.4} />
+        <Stop offset="100%" stopColor="#fff" stopOpacity={0.12} />
       </LinearGradient>
     </Defs>
   );
 });
 
-// Only the moving block and transient effects change between presses.
+// Only the moving plate and transient effects change between presses.
 const Body = memo(function Body({
   blocks,
   level,
@@ -216,15 +212,21 @@ const Body = memo(function Body({
   blocks: Slab[];
   level: number;
 }) {
-  const count = Math.min(level + 13, 20);
+  const count = Math.min(level + 6, 20);
   return (
     <G>
       {Array.from({ length: count }, (_, i) => {
         const below = count - 1 - i;
         const slab = blocks[blocks.length - 1 - below] ?? base;
+        const above = blocks[blocks.length - below] ?? base;
         return (
           <G key={level - below} y={thickness * below}>
-            <Block slab={slab} level={level - below} />
+            <Plate
+              slab={slab}
+              level={level - below}
+              target={!below}
+              exposed={!below || slab.w > above.w || slab.d > above.d}
+            />
           </G>
         );
       })}
@@ -233,12 +235,12 @@ const Body = memo(function Body({
 });
 function Sparks({ slab, t, bonus }: { slab: Slab; t: number; bonus: boolean }) {
   const [x, y] = center(slab);
-  const path = face(slab);
+
   const life = Math.min(1, t / 0.6);
   const scale = 1 + (0.16 + (bonus ? 0.25 : 0.08)) * (1 - (1 - life) ** 3);
   return (
     <G opacity={1 - life * life}>
-      <Path d={path} fill="#fff" fillOpacity={0.58 * (1 - life)} />
+      <Rim slab={slab} fill="#fff" fillOpacity={0.58 * (1 - life)} />
       <G
         transform={
           "translate(" +
@@ -254,8 +256,8 @@ function Sparks({ slab, t, bonus }: { slab: Slab; t: number; bonus: boolean }) {
           ")"
         }
       >
-        <Path
-          d={path}
+        <Rim
+          slab={slab}
           stroke={bonus ? "#fff495" : "white"}
           strokeWidth={2.3 * (1 - life)}
           fill="none"
@@ -328,11 +330,11 @@ export function TowerScene({
         y={oy + fall - (landing.missed ? thickness : 0)}
         opacity={Math.min(1, (0.63 - elapsed) * 5)}
       >
-        <Block
-          slab={cut}
-          level={landing.level}
-          turn={landing.side * elapsed * 4.6}
-          alongX={landing.axis === "x"}
+        <Offcut
+          cut={cut}
+          previous={landing.missed ? p : prev}
+          landing={landing}
+          t={elapsed}
         />
       </G>
     ) : null;
@@ -362,10 +364,10 @@ export function TowerScene({
         {!s.over && (
           <>
             {shadow.w > 0 && shadow.d > 0 && (
-              <Path d={face(shadow)} fill="#12245f" opacity={0.24 * reveal} />
+              <Rim slab={shadow} fill="#12245f" opacity={0.24 * reveal} />
             )}
-            <Path
-              d={face(p)}
+            <Rim
+              slab={p}
               fill="none"
               stroke="white"
               strokeWidth={centered ? 2 : 1.25}
@@ -377,10 +379,10 @@ export function TowerScene({
               y={dy - thickness - 3}
               opacity={reveal}
             >
-              <Block slab={p} level={s.level + 1} active />
+              <Plate slab={p} level={s.level + 1} exposed active />
               {centered && (
-                <Path
-                  d={face(p)}
+                <Rim
+                  slab={p}
                   fill="white"
                   fillOpacity={0.26}
                   stroke="white"

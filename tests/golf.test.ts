@@ -15,30 +15,30 @@ import {
 } from "../src/golf";
 import { createPlay, recordHole, retry } from "../src/games";
 
-// Actual drag vectors in course units, starting at the initial blade angle.
+// Actual drag vectors in course units, starting at the initial bar angle.
 // Play straight through the course, including the layup on Avalanche.
 const shots: [number, number][][] = [
   [[30, -69]],
   [[-77, -69]],
-  [[-3, -85]],
-  [[-41, -67]],
+  [[-2, -87]],
+  [[-49, -75]],
   [[2, -82]],
   [[89, -53]],
   [[0, -73]],
   [[49, -94]],
   [[75, -85]],
   [[34, -62]],
-  [[-6, -55]],
+  [[-7, -55]],
   [[-3, -105]],
   [
     [114, 18],
-    [62, -37],
+    [-32, 111],
   ],
   [[-41, -65]],
   [[80, -43]],
   [[-64, -99]],
-  [[-112, 27]],
-  [[44, -90]],
+  [[-111, 27]],
+  [[47, -93]],
 ];
 
 for (const fps of [30, 60, 120]) {
@@ -77,6 +77,23 @@ test("Twin Gates has a clear line, and both visible banks deflect a ball", () =>
     assert.ok(ball.vy > 0);
   }
 });
+test("a dumbbell rebounds at the edge of the end weight and closer in at the grip", () => {
+  const [grip, , weight] = holes[0].bars[0];
+  const nx = (weight.x2 - weight.x1) / 16,
+    ny = (weight.y2 - weight.y1) / 16;
+  for (const [x, y, gap] of [
+    [grip.x2, grip.y2, 23],
+    [(grip.x1 + grip.x2) / 2, (grip.y1 + grip.y2) / 2, 11.5],
+  ]) {
+    const b = { ...tee(), x: x + nx * (gap + 2), y: y + ny * (gap + 2) };
+    assert.deepEqual(shot(b, -50 * nx, -50 * ny, 1 / 180), []);
+    const hits: Impact[] = [];
+    roll(b, 1 / 180, (kind) => hits.push(kind));
+    assert.deepEqual(hits, ["bank"]);
+    assert.ok(Math.abs(Math.hypot(b.x - x, b.y - y) - gap) < 0.001);
+    assert.ok(b.vx * nx + b.vy * ny > 0);
+  }
+});
 test("preview follows the first bank without changing the shot", () => {
   const b = tee(1);
   const dots = guide(b, 0, -82);
@@ -109,7 +126,7 @@ test("boost pads fire once and paired portals preserve direction without looping
   assert.deepEqual(shot(warp, 0, -60, 0.24), ["warp", "warp"]);
   assert.ok(warp.x === 249 && warp.y < 153 && warp.vy < 0);
 });
-test("a moving blade banks a shot, and never sweeps a stationary ball", () => {
+test("a rotating bar banks a shot, and never sweeps a stationary ball", () => {
   const b = tee(2);
   assert.ok(idleSpin(b, 0.1));
   assert.ok(shot(b, 0, -65).includes("spring"));
@@ -160,7 +177,7 @@ test("a ball must enter the cup slowly, even when it slows down inside", () => {
   assert.deepEqual(shot(tee(6), 0, -79), ["fast", "bank", "cup"]);
 });
 
-test("aim ignores moving blades while a real shot still hits them", () => {
+test("aim ignores rotating barbells while a real shot still hits them", () => {
   const ball = tee(2);
   const dots = guide(ball, 0, -65);
   assert.equal(dots.length, 17);

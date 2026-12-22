@@ -1,4 +1,10 @@
-import { blade, holes, type Rail } from "./courses";
+import {
+  headReach,
+  spinningBar,
+  holes,
+  type Rail,
+  type Spinner,
+} from "./courses";
 export { holes };
 export type Ball = { x: number; y: number; vx: number; vy: number };
 export type Golf = Ball & {
@@ -83,23 +89,24 @@ function bounce(
   b.vy += impulse * ny;
   return true;
 }
-function collide(b: Ball, { x1, y1, x2, y2, r }: Rail, angularSpeed = 0) {
+function collide(b: Ball, { x1, y1, x2, y2, r }: Rail, rotor?: Spinner) {
   const dx = x2 - x1,
     dy = y2 - y1;
   const t = Math.max(
     0,
     Math.min(1, ((b.x - x1) * dx + (b.y - y1) * dy) / (dx * dx + dy * dy)),
   );
-  // Velocity of the contact point on a blade rotating around its midpoint.
-  const rotation = (t - 0.5) * angularSpeed;
+  const x = x1 + dx * t,
+    y = y1 + dy * t;
+  // Both weights rotate around the bar's center, not their own midpoints.
   return bounce(
     b,
-    x1 + dx * t,
-    y1 + dy * t,
+    x,
+    y,
     r,
     false,
-    -dy * rotation,
-    dx * rotation,
+    rotor ? (rotor.y - y) * rotor.speed : 0,
+    rotor ? (x - rotor.x) * rotor.speed : 0,
   );
 }
 
@@ -109,7 +116,8 @@ export function idleSpin(g: Golf, dt: number) {
   if (
     !rotor ||
     moving(g) ||
-    Math.hypot(g.x - rotor.x, g.y - rotor.y) <= rotor.reach + 8 + radius
+    Math.hypot(g.x - rotor.x, g.y - rotor.y) <=
+      Math.hypot(rotor.reach, headReach) + 8 + radius
   )
     return false;
   g.spin = (g.spin + rotor.speed * dt) % (2 * Math.PI);
@@ -151,8 +159,9 @@ export function roll(
     if (h.spinner && mode === "play") {
       const speed = powered ? h.spinner.speed : 0;
       g.spin += step * speed;
-      if (collide(g, blade(h.spinner, g.spin), speed))
-        report?.("spring", g.x, g.y);
+      for (const part of spinningBar(h.spinner, g.spin))
+        if (collide(g, part, powered ? h.spinner : undefined))
+          report?.("spring", g.x, g.y);
     }
     for (const p of h.posts)
       if (bounce(g, p.x, p.y, p.r, powered)) report?.("spring", g.x, g.y);
@@ -214,7 +223,7 @@ export function roll(
   return false;
 }
 
-// Preview fixed banks and portals. Players judge the timing of moving blades.
+// Preview fixed banks and portals. Players judge the timing of rotating bars.
 export function guide(g: Golf, dx: number, dy: number) {
   const sim = { ...g };
   putt(sim, dx, dy);
