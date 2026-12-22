@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Delete, Lightbulb } from "lucide-react-native";
 import { useViewport } from "./viewport";
 import { B, T, Tag, Row, styles, c, Rise } from "./ui";
-import { marks, targets, puzzle } from "./puzzles";
+import { marks, targets } from "./puzzles";
+import { nextWord } from "./letters";
 import type { Play } from "./games";
 import words from "./dictionary.json";
 const valid = new Set(words.toUpperCase().split(" ").concat(targets));
@@ -42,7 +43,8 @@ export function LetterLift({
     ),
   );
   const q = p.q,
-    word = targets[q.round % targets.length],
+    remaining = p.wordsLeft!,
+    word = remaining[0],
     done = q.won || q.guesses.length === 6;
   const used: Record<string, number> = {};
   const grades = q.guesses.map((guess) =>
@@ -54,7 +56,7 @@ export function LetterLift({
   );
   function key(k: string) {
     act(() => {
-      if (q.won || q.guesses.length === 6) return;
+      if (p.q !== q || q.won || q.guesses.length === 6) return;
       if (k === "Enter") {
         if (q.input.length < 5) {
           q.feedback = "Enter all five letters.";
@@ -102,9 +104,11 @@ export function LetterLift({
   return (
     <View style={{ gap: tiny ? 3 : compact ? 6 : 12 }}>
       <Row style={styles.between}>
-        <View>
+        <View style={styles.flex}>
           <Tag>
-            ROUND {q.round + 1} · {p.score} PTS
+            {width >= 350 ? "WORD " : ""}
+            {targets.length - remaining.length + 1}/{targets.length} · {p.score}{" "}
+            PTS
           </Tag>
           <T z={26}>Letter Lift</T>
         </View>
@@ -178,9 +182,9 @@ export function LetterLift({
             {q.feedback}
           </T>
           <B
-            title="Next round"
+            title={remaining.length === 1 ? "Shuffle all words" : "Next round"}
             kind="lime"
-            on={() => act(() => (p.q = { ...puzzle(), round: q.round + 1 }))}
+            on={() => act(() => nextWord(p, word))}
           />
         </Rise>
       ) : (

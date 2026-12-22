@@ -64,6 +64,8 @@ Run `npm run test:calories` against the running web app to check the demo workou
 
 Guess a five-letter word in six tries. A check means the letter is in place, an arrow means it belongs elsewhere, and a dash marks an unused letter. The keyboard keeps the strongest clue for each letter. After two misses, you can spend one point to reveal the first letter. Use the on-screen keys or a physical keyboard on the web.
 
+Each new shuffle starts with a fitness word and mixes in one every four rounds. The 1,000 answers include 250 words related to workouts, sports, the body and nutrition. Wins and misses both count toward finishing the list. The current board and remaining words stay on this browser or app installation between workouts. After the last puzzle, **Shuffle all words** starts a new order and keeps your points.
+
 ## Repdoku
 
 Pick **Repdoku** during rest. Place one kettlebell in each row, column and color. Kettlebells can't touch, even diagonally. Tap a bell to remove it. Dots show blocked tiles. Choose **Mark** or hold a tile to cross it out. **Undo** reverses your last move. The lightbulb gives three hints per level, including which bell to remove if you get stuck.

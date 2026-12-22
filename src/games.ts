@@ -3,6 +3,7 @@ import { migrateCourse, tee, type Golf } from "./golf";
 import { basket } from "./arcade";
 import { tower } from "./tower";
 import { startTrivia, type Trivia } from "./trivia";
+import { dealLetters, restoreLetters } from "./letters";
 import { puzzle } from "./puzzles";
 import { repRound, type RepRound } from "./repdoku";
 import type { State, Rest } from "./workout";
@@ -50,6 +51,8 @@ export function restoreGames(s: State) {
   if (trivia) startTrivia(trivia);
   const calories = s.games["Guess the Calories"];
   if (calories) menuFor(calories);
+  const letters = s.games["Letter Lift"];
+  if (letters) restoreLetters(letters);
   const { settings, rest } = s;
   const available = (name: string) => games.some((game) => game === name);
   settings.favorites = settings.favorites.filter(available);
@@ -73,6 +76,7 @@ export type Play = {
   stack: ReturnType<typeof tower>;
   menu?: Menu;
   trivia?: Trivia;
+  wordsLeft?: string[];
   rep?: RepRound;
   q: ReturnType<typeof puzzle>;
 };
@@ -95,6 +99,7 @@ export function launch(s: State, r: Rest, g: Game) {
   const p = (s.games[g] ??= createPlay());
   if (g === "Fitness Trivia") startTrivia(p);
   if (g === "Guess the Calories") menuFor(p);
+  if (g === "Letter Lift") p.wordsLeft ??= dealLetters();
   if (g === "Repdoku") p.rep ??= repRound();
   return p;
 }

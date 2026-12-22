@@ -11,10 +11,7 @@ export function shuffle<T>(items: T[], last?: T) {
   return items;
 }
 
-export const targets =
-  "SQUAT LEMON PRESS PLANK TRAIN FIELD SWING STEEL REACH CHAIR PULSE CLIMB TRACK POWER WATER DRIVE BENCH BRICK CABLE LIGHT APPLE GRAPE BREAD READY CRANE BRAVE STONE TOWER SMART RHYME CLEAN BLOOM GRIND CHALK SPORT FLOOR SPEED STAND FRAME GRASP LEVEL STAGE".split(
-    " ",
-  );
+export { targets } from "./letterWords";
 export function marks(word: string, guess: string) {
   const pool = word.split(""),
     out = pool.map((v, i) => {
