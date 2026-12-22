@@ -10,7 +10,8 @@ import Svg, {
   Stop,
   type EllipseProps,
 } from "react-native-svg";
-import { rubber, weights, PlateFinish, WeightPlate } from "./WeightPlate";
+import { rubber, PlateFinish, WeightPlate } from "./WeightPlate";
+import { plateWeight } from "./plates";
 import {
   aligned,
   base,
@@ -64,11 +65,10 @@ const Plate = memo(function Plate({
   active?: boolean;
   target?: boolean;
 }) {
-  const lb =
-    weights[((level % weights.length) + weights.length) % weights.length];
+  const lb = plateWeight((slab.w * slab.d) / (base.w * base.d));
   const { rx, ry, transform } = disc(slab);
   // Set each stamp on the tangent of its rim so it follows the curved side.
-  const angle = Math.sin(level * 2.37) * 0.39;
+  const angle = rx < 24 ? 0 : Math.sin(level * 2.37) * 0.39;
   const stampX = rx * Math.sin(angle),
     stampY = ry * Math.cos(angle);
   const tilt =
@@ -109,7 +109,7 @@ const Plate = memo(function Plate({
         stroke={rubber.deep}
         strokeWidth={1.5}
       />
-      {rx > 35 && (
+      {rx >= 8 && (
         <G
           transform={
             "translate(" +
@@ -129,7 +129,7 @@ const Plate = memo(function Plate({
             fontWeight="900"
             textAnchor="middle"
           >
-            {lb + " LB"}
+            {rx < 24 ? String(lb) : lb + " LB"}
           </Text>
         </G>
       )}

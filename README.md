@@ -78,6 +78,8 @@ Solve a board for 10 points per kettlebell. Repdoku has 1,000 distinct puzzles f
 
 During rest, tap **Tower Stack**. Tap anywhere on the board when the moving weight plate lines up with the stack. The gym changes light every eight plates. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and keeps the full plate. Every third consecutive perfect drop earns five points and restores some lost width and depth.
 
+Plate labels follow the remaining area, from 45 lb at full size down to 2.5 lb on the smallest plates. Restoring width and depth can bring the weight back up. Mini Golf uses the same scale for its plate bumpers.
+
 A miss ends the run. **Play again** starts a new tower and keeps your high score. Pause, restart or switch games without changing your rest deadline. Run `npm run test:stack` against the web app to check touch timing, scoring, transitions and expiry.
 
 ## Local development

@@ -57,14 +57,17 @@ const assert = require("node:assert/strict");
     const target = p.getByTestId("target-plate");
     await plate.waitFor();
     await target.waitFor();
-    assert.equal(await plate.textContent(), "35LB");
-    assert.equal(await target.textContent(), "45LB");
+    const checkWeight = async (lb) => {
+      assert.equal(await plate.textContent(), lb + "LB");
+      assert.equal(await target.textContent(), lb + "LB");
+    };
+    await checkWeight(45);
     const initial = await shift();
     assert.ok(initial < 0);
     await drop();
     const first = await stack();
     assert.equal(first.level, 1);
-    assert.equal(await target.textContent(), "35LB");
+    await checkWeight(25);
     assert.ok(
       Math.abs(first.blocks[1].w - (100 - Math.abs(initial) / 0.92)) < 0.01,
     );
@@ -91,6 +94,7 @@ const assert = require("node:assert/strict");
       assert.equal(result.combo, level);
       if (level === 3) {
         assert.ok(result.blocks.at(-1).w > first.blocks[1].w);
+        await checkWeight(35);
         await snap("bonus");
       }
       if (level === 7) {
@@ -102,6 +106,7 @@ const assert = require("node:assert/strict");
     await snap("daybreak");
     const high = await stack();
     assert.equal(high.points, 46);
+    await checkWeight(45);
     await tap(text("Games"));
     await p.clock.runFor(560);
     await tap(text("Resume Tower Stack"));
@@ -113,7 +118,12 @@ const assert = require("node:assert/strict");
     await p.clock.runFor(250);
     assert.equal((await stack()).level, 0);
     await drop();
-    await p.clock.runFor(16);
+    await p.clock.runFor(230);
+    await checkWeight(15);
+    await drop();
+    await p.clock.runFor(320);
+    await checkWeight(2.5);
+    await snap("small-plates");
     await drop();
     await p.clock.runFor(1050);
     assert.ok((await stack()).over);

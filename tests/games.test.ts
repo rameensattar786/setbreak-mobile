@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { marks, targets } from "../src/puzzles";
+import { plateWeight } from "../src/plates";
 import { games, retry, canPlay, launch, restoreGames } from "../src/games";
 import {
   basket,
@@ -127,6 +128,15 @@ test("legacy basketball scores resume with a stationary ball", () => {
   assert.equal(inFlight(b), false);
   assert.equal(b.attempts, 10);
   assert.equal(upgradeCourt(b), b);
+});
+test("weight follows plate area from the smallest cut to a full plate", () => {
+  const sizes = Array.from({ length: 101 }, (_, i) => plateWeight(i / 100));
+  assert.deepEqual([...new Set(sizes)], [2.5, 5, 10, 15, 25, 35, 45]);
+  assert.ok(sizes.every((lb, i) => !i || lb >= sizes[i - 1]));
+  assert.equal(plateWeight(0.01), 2.5);
+  assert.equal(plateWeight(0.25), 10);
+  assert.equal(plateWeight(0.5), 25);
+  assert.equal(plateWeight(1), 45);
 });
 test("a stack keeps the exact overlap and cuts along alternating axes", () => {
   const s = tower();

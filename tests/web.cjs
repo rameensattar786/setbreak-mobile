@@ -79,7 +79,7 @@ const assert = require("node:assert/strict");
     await tap("Mini Golf");
     await snap("golf");
     assert.equal(await p.getByTestId("plate-bumper").count(), 1);
-    assert.equal(await p.getByTestId("plate-bumper").textContent(), "45LB");
+    assert.equal(await p.getByTestId("plate-bumper").textContent(), "25LB");
     await p.mouse.move(155, 450);
     await p.mouse.down();
     await p.mouse.move(155, 540, { steps: 10 });
@@ -148,10 +148,24 @@ const assert = require("node:assert/strict");
     await tap("03");
     await check("Power Clean");
     const rotor = p.getByTestId("rotating-bar");
-    assert.equal(await p.getByTestId("plate-bumper").count(), 4);
+    assert.deepEqual(
+      await p.getByTestId("plate-bumper").allTextContents(),
+      Array(4).fill("25LB"),
+    );
     const firstAngle = await rotor.getAttribute("x1");
     await p.waitForTimeout(250);
     assert.notEqual(await rotor.getAttribute("x1"), firstAngle);
+    await tap("Choose hole");
+    await tap("09");
+    await check("Drop Set");
+    assert.equal(await p.getByTestId("plate-bumper").textContent(), "15LB");
+    await tap("Choose hole");
+    await tap("14");
+    await check("Ice Bridge");
+    assert.deepEqual(await p.getByTestId("plate-bumper").allTextContents(), [
+      "45LB",
+      "45LB",
+    ]);
     await tap("Games");
     for (const [title, action] of [
       ["Basketball Flick", "swipe"],

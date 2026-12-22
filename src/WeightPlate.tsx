@@ -7,7 +7,6 @@ export const rubber = {
   deep: "#07080b",
   light: "#797e88",
 };
-export const weights = [45, 35, 25, 10, 55];
 
 // Tiny rubber flecks share a single path and never change between frames.
 const flecks = Array.from({ length: 240 }, (_, i) => {

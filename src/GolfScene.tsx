@@ -14,6 +14,7 @@ import Svg, {
 } from "react-native-svg";
 import { W, H, headReach, holes, type Bar } from "./courses";
 import { rubber, PlateFinish, WeightPlate } from "./WeightPlate";
+import { plateWeight } from "./plates";
 import { radius } from "./golf";
 
 const palettes = [
@@ -424,23 +425,17 @@ export function Barbell({
   );
 }
 
-function Bumper({
-  x,
-  y,
-  r,
-  lb,
-}: {
-  x: number;
-  y: number;
-  r: number;
-  lb: number;
-}) {
+const maxBumperRadius = Math.max(
+  ...holes.flatMap((h) => h.posts.map((p) => p.r)),
+);
+
+function Bumper({ x, y, r }: { x: number; y: number; r: number }) {
   return (
     <G transform={"translate(" + x + " " + y + ")"}>
       <Ellipse cx={2} cy={4} rx={r + 1} ry={r} fill="#073740" opacity={0.38} />
       <Circle cy={2} r={r} fill={rubber.deep} />
       <G transform={"scale(" + r / 50 + ")"} testID="plate-bumper">
-        <WeightPlate lb={lb} />
+        <WeightPlate lb={plateWeight((r / maxBumperRadius) ** 2)} />
       </G>
     </G>
   );
@@ -690,7 +685,7 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
         <Barbell key={i} parts={parts} id={"rail-" + i} />
       ))}
       {hole.posts.map((o, i) => (
-        <Bumper key={i} {...o} lb={[45, 35, 25, 10][i % 4]} />
+        <Bumper key={i} {...o} />
       ))}
       <Circle cx={sx} cy={sy} r={17} fill="#104e46" opacity={0.2} />
       <Circle
