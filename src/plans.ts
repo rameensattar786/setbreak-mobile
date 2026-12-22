@@ -241,6 +241,11 @@ const push: Group[] = ["Chest", "Shoulders", "Triceps"],
   pull: Group[] = ["Back", "Biceps", "Forearms"],
   legs: Group[] = ["Quads", "Hamstrings", "Glutes", "Calves"];
 const tags: [RegExp, Group[]][] = [
+  [/\banterior\b/, ["Chest", "Quads", "Shoulders", "Biceps", "Core"]],
+  [
+    /\bposterior\b/,
+    ["Back", "Hamstrings", "Glutes", "Shoulders", "Triceps", "Calves"],
+  ],
   [/\bpush\b/, push],
   [/\bpull\b/, pull],
   [/\bupper\b/, [...push, ...pull]],
@@ -312,14 +317,30 @@ export function matchName(s: State, name: string) {
   const id = liftId(name);
   return builtins.get(id) ?? s.custom.find((x) => liftId(x) === id);
 }
+const rearDelts = new Set([
+  "Reverse fly",
+  "Face pull",
+  "Rear delt cable fly",
+  "Reverse pec deck",
+  "Dumbbell rear delt fly",
+  "Band pull-apart",
+]);
 export function findExercises(title: string, query: string, muscle?: Group) {
   const available = focusGroups(title);
   const active = muscle && available.includes(muscle) ? [muscle] : available;
   const words = normalize(query).split(" ");
+  const anterior = /\banterior\b/i.test(title);
+  const posterior = /\bposterior\b/i.test(title);
   return active
     .map((group) => ({
       group,
       names: exercises[group].filter((name) => {
+        if (
+          group === "Shoulders" &&
+          anterior !== posterior &&
+          rearDelts.has(name) !== posterior
+        )
+          return false;
         const value = keywords.get(name)!;
         return words.every((w) => value.includes(w));
       }),
@@ -328,6 +349,38 @@ export function findExercises(title: string, query: string, muscle?: Group) {
 }
 
 const routines: Record<string, string[]> = {
+  Anterior: [
+    "Squat",
+    "Bench press",
+    "Leg extension",
+    "Lateral raise",
+    "Dumbbell curl",
+    "Cable crunch",
+  ],
+  Posterior: [
+    "Romanian deadlift",
+    "Lat pulldown",
+    "Hip thrust",
+    "Face pull",
+    "Triceps pushdown",
+    "Calf raise",
+  ],
+  Chest: ["Bench press", "Incline DB press", "Cable fly", "Chest dip"],
+  Back: [
+    "Pull-up",
+    "Barbell row",
+    "Lat pulldown",
+    "Seated cable row",
+    "Back extension",
+  ],
+  Shoulders: ["Overhead press", "Lateral raise", "Reverse fly", "Face pull"],
+  Arms: [
+    "Barbell curl",
+    "Close-grip bench press",
+    "Hammer curl",
+    "Overhead rope extension",
+    "Wrist curl",
+  ],
   Push: [
     "Bench press",
     "Incline DB press",
@@ -417,6 +470,14 @@ export const splits = [
   {
     name: "Full body",
     week: ["Full body", "", "Full body", "", "Full body", "", ""],
+  },
+  {
+    name: "Anterior / Posterior",
+    week: ["Anterior", "Posterior", "", "Anterior", "Posterior", "", ""],
+  },
+  {
+    name: "Bro split",
+    week: ["Chest", "Back", "Legs", "Shoulders", "Arms", "", ""],
   },
 ];
 export function recommended(title: string) {

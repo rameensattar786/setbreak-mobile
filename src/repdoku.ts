@@ -1,23 +1,29 @@
 import { repBoards } from "./repBoards";
+import { shuffle } from "./puzzles";
 
-export function repBoard(level: number) {
-  let zones = repBoards[(level - 1) % repBoards.length];
-  const size = Math.sqrt(zones.length);
-  // Rotate the course on each replay.
-  const turns = Math.floor((level - 1) / repBoards.length) % 4;
-  for (let j = 0; j < turns; j++)
-    zones = [...zones]
-      .map(
-        (_, i) => zones[(size - 1 - (i % size)) * size + Math.floor(i / size)],
-      )
-      .join("");
-  return zones;
+// Deal short runs from each size so Elite boards are reachable early.
+function dealBoards(skip = 0) {
+  const sizes = Array.from({ length: 6 }, () => [] as number[]);
+  for (let i = skip; i < repBoards.length; i++)
+    sizes[Math.sqrt(repBoards[i].length) - 5].push(i);
+  for (const group of sizes) shuffle(group);
+  const order: number[] = [];
+  while (sizes.some((group) => group.length))
+    for (const group of sizes) order.push(...group.splice(0, 4));
+  return order;
 }
 
-export function repRound(level = 1) {
+// First-time players start on the guided board with a single gold tile.
+export function repRound(
+  level = 1,
+  zones = repBoards[0],
+  upcoming = dealBoards(1),
+) {
   return {
     level,
-    cells: "-".repeat(repBoard(level).length),
+    zones,
+    upcoming,
+    cells: "-".repeat(zones.length),
     history: [] as string[],
     marking: false,
     hints: 3,
@@ -25,6 +31,43 @@ export function repRound(level = 1) {
   };
 }
 export type RepRound = ReturnType<typeof repRound>;
+
+function drawBoard(level: number, order: number[]) {
+  return repRound(level, repBoards[order[0]], order.slice(1));
+}
+
+export function nextRep(q: RepRound) {
+  if (bells(q.cells).length !== Math.sqrt(q.zones.length)) return q;
+  return drawBoard(q.level + 1, q.upcoming.length ? q.upcoming : dealBoards());
+}
+
+export function restoreRep(q: RepRound) {
+  if (q.upcoming) return;
+  // Old saves played the first 60 in order, rotating them on each replay.
+  const original = 60;
+  const upcoming = dealBoards(Math.min(q.level, original));
+  if (
+    q.level > original &&
+    !q.history.length &&
+    q.hints === 3 &&
+    !q.marking &&
+    !/[ox]/.test(q.cells)
+  ) {
+    Object.assign(q, drawBoard(q.level, upcoming));
+    return;
+  }
+  let zones = repBoards[(q.level - 1) % original];
+  const size = Math.sqrt(zones.length);
+  const turns = Math.floor((q.level - 1) / original) % 4;
+  for (let j = 0; j < turns; j++)
+    zones = [...zones]
+      .map(
+        (_, i) => zones[(size - 1 - (i % size)) * size + Math.floor(i / size)],
+      )
+      .join("");
+  q.zones = zones;
+  q.upcoming = upcoming;
+}
 
 export function bells(cells: string) {
   const positions: number[] = [];
@@ -70,7 +113,7 @@ export function solutions(zones: string) {
 }
 
 export function hintRep(q: RepRound) {
-  const zones = repBoard(q.level),
+  const zones = q.zones,
     placed = bells(q.cells);
   if (!q.hints || q.hint >= 0 || placed.length === Math.sqrt(zones.length))
     return;
@@ -84,7 +127,7 @@ export function hintRep(q: RepRound) {
 
 // A score is awarded exactly once, on the move that closes the board.
 export function playRep(q: RepRound, i: number, mark = q.marking) {
-  const zones = repBoard(q.level),
+  const zones = q.zones,
     size = Math.sqrt(zones.length);
   const placed = bells(q.cells);
   if (!q.cells[i] || placed.length === size) return 0;

@@ -27,7 +27,7 @@ test("First run offers a split without replacing existing workouts", () => {
 test("Each template has seven days with relevant, independent routines", () => {
   assert.deepEqual(
     splits.map((s) => s.week.filter(Boolean).length),
-    [3, 4, 5, 6, 6, 3],
+    [3, 4, 5, 6, 6, 3, 4, 5],
   );
   for (const { week } of splits) {
     const plan = makePlan(week, true);
@@ -48,6 +48,58 @@ test("Each template has seven days with relevant, independent routines", () => {
   const upper = makePlan(splits[1].week, true);
   upper[0].lifts[0].sets = 4;
   assert.equal(upper[3].lifts[0].sets, 3);
+});
+test("Anterior and posterior days separate the front and back, including shoulder work", () => {
+  const split = splits.find((s) => s.name === "Anterior / Posterior")!;
+  assert.deepEqual(split.week, [
+    "Anterior",
+    "Posterior",
+    "",
+    "Anterior",
+    "Posterior",
+    "",
+    "",
+  ]);
+  const [a, p] = makePlan(split.week, true);
+  for (const [day, names] of [
+    [a, ["Squat", "Bench press", "Dumbbell curl"]],
+    [p, ["Hip thrust", "Romanian deadlift", "Lat pulldown"]],
+  ] as const)
+    for (const name of names) assert.ok(day.lifts.some((l) => l.name === name));
+  assert.deepEqual(findExercises("Anterior day", "hip thrust"), []);
+  assert.deepEqual(findExercises("Posterior day", "bench press"), [
+    { group: "Triceps", names: ["Close-grip bench press"] },
+  ]);
+  assert.deepEqual(findExercises("Posterior day", "squat"), [
+    { group: "Glutes", names: ["Sumo squat"] },
+  ]);
+  assert.deepEqual(findExercises("Anterior", "face pull", "Shoulders"), []);
+  assert.deepEqual(findExercises("Posterior", "front raise", "Shoulders"), []);
+  assert.ok(findExercises("Posterior", "rear delt", "Shoulders").length);
+  assert.ok(findExercises("Shoulders", "front raise").length);
+  assert.ok(findExercises("Shoulders", "rear delt").length);
+});
+test("Bro split trains one focus each weekday with both arm muscles on Friday", () => {
+  const split = splits.find((s) => s.name === "Bro split")!;
+  assert.deepEqual(split.week, [
+    "Chest",
+    "Back",
+    "Legs",
+    "Shoulders",
+    "Arms",
+    "",
+    "",
+  ]);
+  const plan = makePlan(split.week, true);
+  for (const [i, name] of [
+    "Bench press",
+    "Barbell row",
+    "Squat",
+    "Overhead press",
+    "Hammer curl",
+  ].entries())
+    assert.ok(plan[i].lifts.some((l) => l.name === name));
+  assert.ok(plan[4].lifts.some((l) => l.name === "Overhead rope extension"));
 });
 test("Day filters, multiple muscles, abbreviations and typed names", () => {
   assert.ok(exerciseNames.length >= 200);

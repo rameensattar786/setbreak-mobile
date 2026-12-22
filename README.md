@@ -20,6 +20,8 @@ To start a workout from scratch, use **My workouts** or the native app.
 
 **Add exercise** beside the current lift adds a different exercise. **Add set** adds a row to the current one. Turn on **Save to weekly plan** to keep a new exercise next week. This starts on for blank days. Later additions to a planned routine default to the current session.
 
+**Anterior / Posterior** alternates front and back workouts on Monday, Tuesday, Thursday and Friday. **Bro split** trains chest, back, legs, shoulders and arms from Monday through Friday. Both support recommended exercises, building your own plan and starting blank.
+
 The day name filters exercises. Try Chest, Upper, Push, or Chest & Back. Full Body and unnamed routines show six common lifts and filters for all muscle groups. Search accepts names and abbreviations like RDL, OHP and DB. Choosing a match keeps the original lift history together. You can also type a custom name.
 
 Run `npm run test:splits` against the running web app to check setup, touch input, mid-rest additions, countdown timing and workout history. The test uses Chrome by default. Set `TEST_BROWSER=webkit` for Playwright WebKit. Set `WEBKIT_BIN` only if the installed Playwright WebKit executable is outside the default location.
@@ -70,7 +72,7 @@ Each new shuffle starts with a fitness word and mixes in one every four rounds. 
 
 Pick **Repdoku** during rest. Place one kettlebell in each row, column and color. Kettlebells can't touch, even diagonally. Tap a bell to remove it. Dots show blocked tiles. Choose **Mark** or hold a tile to cross it out. **Undo** reverses your last move. The lightbulb gives three hints per level, including which bell to remove if you get stuck.
 
-Solve a board for 10 points per kettlebell. The 60 puzzles grow from 5×5 to 10×10 and rotate on replay. Your board, marks and hints carry over between rests. Run `npm run test:repdoku` against the running web app to check touch and mouse controls, saved progress and the five-second countdown.
+Solve a board for 10 points per kettlebell. Repdoku has 1,000 distinct puzzles from 5×5 to 10×10. The first board teaches the rules, then short runs of puzzles progress from smaller to larger boards. Each puzzle appears once per shuffle. **Shuffle all puzzles** starts a new order after the last one and keeps your score and level. The current board, marks, undo history, hints and remaining puzzles stay on this browser or app installation between workouts. Run `npm run test:repdoku` against the running web app to check touch and mouse controls, saved progress and the five-second countdown.
 
 ## Tower Stack
 

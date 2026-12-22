@@ -4,15 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Lightbulb, Undo2, X } from "lucide-react-native";
 import Svg, { Path } from "react-native-svg";
 import type { Play } from "./games";
-import {
-  bells,
-  blocked,
-  hintRep,
-  playRep,
-  repBoard,
-  repRound,
-  undoRep,
-} from "./repdoku";
+import { bells, blocked, hintRep, playRep, nextRep, undoRep } from "./repdoku";
 import { B, T, Tag, Row, styles, c, Rise } from "./ui";
 import { useViewport } from "./viewport";
 
@@ -71,7 +63,7 @@ export function RepdokuGame({
   endRest: () => void;
 }) {
   const q = p.rep!,
-    zones = repBoard(q.level),
+    zones = q.zones,
     size = Math.sqrt(zones.length),
     placed = bells(q.cells),
     won = placed.length === size;
@@ -90,6 +82,16 @@ export function RepdokuGame({
   const radius = Math.round(pitch * 0.16),
     inset = pitch >= 46 ? 2 : 1.5;
   const blockedBy = [...zones].map((_, i) => blocked(zones, placed, i));
+  const result = (
+    <T
+      z={tiny ? 13 : 18}
+      color={c.lime}
+      style={styles.center}
+      accessibilityLiveRegion="polite"
+    >
+      Level complete · +{size * 10} pts
+    </T>
+  );
 
   function tap(i: number, mark = q.marking) {
     act(() => {
@@ -142,14 +144,22 @@ export function RepdokuGame({
         </View>
         <B title="End rest" on={endRest} />
       </Row>
-      <View>
-        <T z={width < 365 ? 13 : 15}>
-          One kettlebell per row, column and color.
-        </T>
-        <T z={width < 365 ? 13 : 15} color={c.muted}>
-          No touching, even diagonally.
-        </T>
-      </View>
+      {tiny ? (
+        won ? (
+          result
+        ) : (
+          <T z={13}>One per row, column &amp; color. No touching.</T>
+        )
+      ) : (
+        <View>
+          <T z={width < 365 ? 13 : 15}>
+            One kettlebell per row, column and color.
+          </T>
+          <T z={width < 365 ? 13 : 15} color={c.muted}>
+            No touching, even diagonally.
+          </T>
+        </View>
+      )}
       {!tiny && (
         <Row style={styles.between}>
           {count}
@@ -271,20 +281,13 @@ export function RepdokuGame({
       </View>
       {won ? (
         <Rise style={{ gap: 8 }}>
-          <T
-            z={18}
-            color={c.lime}
-            style={styles.center}
-            accessibilityLiveRegion="polite"
-          >
-            Level complete · +{size * 10} pts
-          </T>
+          {!tiny && result}
           <B
-            title="Next level"
+            title={q.upcoming.length ? "Next level" : "Shuffle all puzzles"}
             kind="lime"
             on={() =>
               act(() => {
-                p.rep = repRound(q.level + 1);
+                if (p.rep === q) p.rep = nextRep(q);
                 tell("");
               })
             }

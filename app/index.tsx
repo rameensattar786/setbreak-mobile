@@ -93,6 +93,7 @@ import { RestCountdown } from "../src/RestCountdown";
 import { Playfield } from "../src/Playfield";
 import { holes, scorecard } from "../src/golf";
 import { totalQuestions } from "../src/trivia";
+import { repBoards } from "../src/repBoards";
 import { upgradeTower } from "../src/tower";
 import { upgradeCourt } from "../src/arcade";
 const tabs = ["Today", "Split", "Progress"] as const;
@@ -758,9 +759,12 @@ function Dashboard({ restart }: { restart: () => void }) {
                     ) : x === "Repdoku" ? (
                       <Hint>
                         {s.games[x]?.rep
-                          ? "Level " + s.games[x].rep.level + " · "
-                          : ""}
-                        Kettlebell logic puzzle
+                          ? "Puzzle " +
+                            (repBoards.length -
+                              s.games[x].rep.upcoming.length) +
+                            " of " +
+                            repBoards.length
+                          : repBoards.length + " kettlebell puzzles"}
                       </Hint>
                     ) : (
                       !!s.best[x] && <Hint>Best {s.best[x]}</Hint>

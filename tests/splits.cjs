@@ -70,6 +70,8 @@ const assert = require("node:assert/strict");
       await p.goto(base, { waitUntil: "networkidle", timeout: 90000 });
       await check("Choose a split");
       await snap("welcome");
+      await label("Anterior / Posterior, 4 days a week").waitFor();
+      await label("Bro split, 5 days a week").waitFor();
       await tap("Upper / Lower");
       await snap("preview");
       await tap("Use this split");
@@ -183,6 +185,35 @@ const assert = require("node:assert/strict");
       await snap("history");
       assert.equal(await p.getByText(/Mini Golf|vs par|strokes/i).count(), 0);
       assert.equal((await data()).history[0].course, undefined);
+      const history = (await data()).history;
+      await tap("Progress");
+      for (const [name, week] of [
+        [
+          "Anterior / Posterior",
+          ["Anterior", "Posterior", "", "Anterior", "Posterior", "", ""],
+        ],
+        ["Bro split", ["Chest", "Back", "Legs", "Shoulders", "Arms", "", ""]],
+      ]) {
+        await tap("Split");
+        await tap("Choose a split");
+        await tap(name);
+        await check("Recommended");
+        await snap("preview-" + week[0]);
+        await tap("Replace weekly plan");
+        await check("Start workout");
+        await p.reload({ waitUntil: "networkidle" });
+        await check("Start workout");
+        const saved = await data();
+        assert.deepEqual(
+          saved.plan.map((d) => d.title),
+          week,
+        );
+        assert.deepEqual(saved.history, history);
+        assert.ok(
+          saved.plan.every((d) => d.training === Boolean(d.lifts.length)),
+        );
+        assert.ok(saved.plan[0].lifts.some((l) => l.name === "Bench press"));
+      }
       assert.deepEqual(errors, []);
       console.log(
         "Passed setup, weekly plans, exercise filters, live additions, pause, extension and workout history.",

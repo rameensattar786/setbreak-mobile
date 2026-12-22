@@ -5,7 +5,7 @@ import { tower } from "./tower";
 import { startTrivia, type Trivia } from "./trivia";
 import { dealLetters, restoreLetters } from "./letters";
 import { puzzle } from "./puzzles";
-import { repRound, type RepRound } from "./repdoku";
+import { repRound, restoreRep, type RepRound } from "./repdoku";
 import type { State, Rest } from "./workout";
 export const games = [
   "Mini Golf",
@@ -53,6 +53,8 @@ export function restoreGames(s: State) {
   if (calories) menuFor(calories);
   const letters = s.games["Letter Lift"];
   if (letters) restoreLetters(letters);
+  const rep = s.games.Repdoku?.rep;
+  if (rep) restoreRep(rep);
   const { settings, rest } = s;
   const available = (name: string) => games.some((game) => game === name);
   settings.favorites = settings.favorites.filter(available);
@@ -124,7 +126,8 @@ export function canPlay(
   );
 }
 export function retry(p: Play, g: Game) {
-  if (g === "Repdoku") p.rep = repRound(p.rep?.level);
+  if (g === "Repdoku" && p.rep)
+    p.rep = repRound(p.rep.level, p.rep.zones, p.rep.upcoming);
   const round = p.q.round + 1,
     { index, card } = p.golf;
   Object.assign(p, createPlay());
