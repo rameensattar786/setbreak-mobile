@@ -169,7 +169,7 @@ const assert = require("node:assert/strict");
     await tap("Games");
     for (const [title, action] of [
       ["Basketball Flick", "swipe"],
-      ["Tower Stack", "stack"],
+      ["Plate Stack", "stack"],
       ["Repdoku", "repdoku"],
       ["Fitness Trivia", "trivia"],
       ["Guess the Calories", "food"],

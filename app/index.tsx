@@ -111,7 +111,7 @@ const gameIcons = {
       },
     ],
   ]),
-  "Tower Stack": Layers,
+  "Plate Stack": Layers,
   Repdoku: Grid2X2,
   "Fitness Trivia": Brain,
   "Guess the Calories": UtensilsCrossed,
@@ -269,7 +269,7 @@ function Dashboard({ restart }: { restart: () => void }) {
   const [s] = useState(() => {
       const state = read();
       restoreGames(state);
-      const stack = state.games["Tower Stack"];
+      const stack = state.games["Plate Stack"];
       if (stack) stack.stack = upgradeTower(stack.stack);
       const hoops = state.games["Basketball Flick"];
       if (hoops) hoops.court = upgradeCourt(hoops.court);

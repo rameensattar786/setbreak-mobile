@@ -5,7 +5,7 @@ import { TriviaGame } from "./TriviaGame";
 import { LetterLift } from "./LetterLift";
 import { RepdokuGame } from "./RepdokuGame";
 import { GolfCourse } from "./GolfCourse";
-import { TowerStack } from "./TowerStack";
+import { PlateStack } from "./PlateStack";
 import { canPlay, type Game } from "./games";
 import type { State } from "./workout";
 
@@ -22,8 +22,8 @@ export function Playfield({
   dragging: (v: boolean) => void;
   endRest: () => void;
 }) {
-  if (g === "Tower Stack")
-    return <TowerStack s={s} save={save} endRest={endRest} />;
+  if (g === "Plate Stack")
+    return <PlateStack s={s} save={save} endRest={endRest} />;
   if (g === "Basketball Flick")
     return <Court s={s} save={save} dragging={dragging} endRest={endRest} />;
   if (g === "Mini Golf") {

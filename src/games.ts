@@ -10,13 +10,25 @@ import type { State, Rest } from "./workout";
 export const games = [
   "Mini Golf",
   "Basketball Flick",
-  "Tower Stack",
+  "Plate Stack",
   "Repdoku",
   "Fitness Trivia",
   "Guess the Calories",
   "Letter Lift",
 ] as const;
 export type Game = (typeof games)[number];
+
+function renameGame(s: State, old: Game, name: Game) {
+  if (s.rest?.game === old) s.rest.game = name;
+  if (s.last === old) s.last = name;
+  if (s.settings.auto === old) s.settings.auto = name;
+  if (s.settings.favorites.includes(old))
+    s.settings.favorites = [
+      ...new Set(s.settings.favorites.map((g) => (g === old ? name : g))),
+    ];
+  if (s.best[old] !== undefined)
+    s.best[name] = Math.max(s.best[name] ?? 0, s.best[old]);
+}
 
 // Older saves kept a separate, ordered golf round for the active workout.
 function restoreGolf(s: State) {
@@ -32,14 +44,7 @@ function restoreGolf(s: State) {
     });
     if (s.active) delete s.active.course;
   }
-  if (s.rest?.game === old) s.rest.game = golf;
-  if (s.last === old) s.last = golf;
-  if (s.settings.auto === old) s.settings.auto = golf;
-  if (s.settings.favorites.includes(old))
-    s.settings.favorites = [
-      ...new Set(s.settings.favorites.map((g) => (g === old ? golf : g))),
-    ];
-  if (s.best[old]) s.best[golf] = Math.max(s.best[golf] ?? 0, s.best[old]);
+  renameGame(s, old, golf);
   const ball = s.games[golf]?.golf;
   if (ball) migrateCourse(ball);
 }
@@ -47,6 +52,9 @@ function restoreGolf(s: State) {
 // A saved rest may point to a game that no longer ships with the app.
 export function restoreGames(s: State) {
   restoreGolf(s);
+  const oldStack = "Tower Stack" as Game;
+  if (s.games[oldStack]) s.games["Plate Stack"] ??= s.games[oldStack];
+  renameGame(s, oldStack, "Plate Stack");
   const trivia = s.games["Fitness Trivia"];
   if (trivia) startTrivia(trivia);
   const calories = s.games["Guess the Calories"];

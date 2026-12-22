@@ -19,7 +19,7 @@ const assert = require("node:assert/strict");
     const label = (t) => p.getByLabel(t, { exact: true });
     const demo = () =>
       p.evaluate(() => JSON.parse(sessionStorage.getItem("setbreak.demo.v1")));
-    const stack = async () => (await demo()).games["Tower Stack"].stack;
+    const stack = async () => (await demo()).games["Plate Stack"].stack;
     const snap = async (name) => {
       await p.screenshot({ path: ".tmp/stack-" + name + ".png" });
       assert.deepEqual(errors, []);
@@ -43,12 +43,12 @@ const assert = require("node:assert/strict");
       { waitUntil: "networkidle", timeout: 90000 },
     );
     await text("Complete set 1").tap();
-    await text("Tower Stack").waitFor();
+    await text("Plate Stack").waitFor();
     const end = (await demo()).rest.end;
     await p.clock.pauseAt(
       new Date((await p.evaluate(() => Date.now())) + 1000),
     );
-    await tap(text("Tower Stack"));
+    await tap(text("Plate Stack"));
     await moving.waitFor();
     await p.clock.runFor(540);
     await snap("sunset");
@@ -109,7 +109,7 @@ const assert = require("node:assert/strict");
     await checkWeight(45);
     await tap(text("Games"));
     await p.clock.runFor(560);
-    await tap(text("Resume Tower Stack"));
+    await tap(text("Resume Plate Stack"));
     await p.clock.runFor(650);
     assert.equal((await stack()).points, high.points);
     await tap(label("Pause game"));
@@ -131,7 +131,7 @@ const assert = require("node:assert/strict");
     await tap(text("Play again"));
     await p.clock.runFor(400);
     assert.equal((await stack()).points, 0);
-    assert.equal((await demo()).best["Tower Stack"], high.points);
+    assert.equal((await demo()).best["Plate Stack"], high.points);
     assert.equal((await demo()).rest.end, end);
     await p.emulateMedia({ reducedMotion: "reduce" });
     await p.clock.runFor(120);
@@ -165,7 +165,7 @@ const assert = require("node:assert/strict");
     assert.equal((await stack()).points, 0);
     assert.deepEqual(errors, []);
     console.log(
-      "Tower Stack passed touch alignment, cuts, perfect streak, all skies, pause, switch, retry, reduced motion, screen sizes and rest expiry.",
+      "Plate Stack passed touch alignment, cuts, perfect streak, all skies, pause, switch, retry, reduced motion, screen sizes and rest expiry.",
     );
   } finally {
     await browser.close();

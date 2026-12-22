@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, RotateCcw } from "lucide-react-native";
 import { B, T, Row, Tag, Field, c, styles, Rise } from "./ui";
 import { useViewport } from "./viewport";
-import { FoodScene } from "./FoodArt";
+import { FoodScene, foodSurface } from "./FoodArt";
 import {
   foodModes,
   foodCount,
@@ -112,20 +112,23 @@ export function CalorieGame({
           );
         })}
       </Row>
-      <Rise key={food.name + food.source} style={st.scene}>
+      <Rise
+        key={food.name + food.source}
+        style={[
+          st.scene,
+          {
+            paddingVertical: tiny ? 6 : compact ? 12 : 20,
+            gap: compact ? 4 : 0,
+          },
+        ]}
+      >
+        <T z={12} color={c.lime} style={st.source}>
+          {source.toUpperCase()}
+        </T>
         <FoodScene height={artHeight} kind={food.art} />
-        <View
-          style={[
-            st.caption,
-            { paddingVertical: tiny ? 4 : compact ? 10 : 16 },
-          ]}
-        >
-          <T z={12} color="#126058" style={st.source}>
-            {source.toUpperCase()}
-          </T>
+        <View style={st.caption}>
           <T
             style={styles.center}
-            color="#27211e"
             z={
               food.name.length > 22
                 ? width < 360
@@ -141,7 +144,7 @@ export function CalorieGame({
             {food.name}
           </T>
           <T
-            color="#5a4032"
+            color={c.muted}
             z={
               food.serving.length > 30
                 ? width < 360
@@ -253,17 +256,19 @@ const st = StyleSheet.create({
     minHeight: 44,
     borderRadius: 13,
   },
-  scene: { borderRadius: 22, overflow: "hidden", backgroundColor: "#fff4d8" },
+  scene: {
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: foodSurface,
+    borderColor: c.tile,
+    borderWidth: 1,
+  },
   caption: {
     alignItems: "center",
     gap: 3,
     paddingHorizontal: 8,
-    borderTopColor: "#683929",
-    borderTopWidth: 3,
-    borderBottomWidth: 5,
-    borderBottomColor: "#e8c890",
   },
-  source: { letterSpacing: 1.45 },
+  source: { letterSpacing: 1.2, textAlign: "center" },
   entry: {
     flex: 1,
     backgroundColor: c.tile,

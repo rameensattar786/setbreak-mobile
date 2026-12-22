@@ -18,7 +18,7 @@ import { TowerScene, W } from "./TowerScene";
 import { TowerSky, Foreground, skyIndex, skies } from "./TowerSky";
 import type { State } from "./workout";
 
-const game = "Tower Stack";
+const game = "Plate Stack";
 const fill = StyleSheet.absoluteFill;
 const input = { ...StyleSheet.absoluteFillObject, touchAction: "none" };
 const white = { color: "white", size: 19, strokeWidth: 2.5 };
@@ -158,7 +158,7 @@ function Stage({
   );
 }
 
-export function TowerStack({ s, save, endRest }: Props) {
+export function PlateStack({ s, save, endRest }: Props) {
   const { width, height } = useViewport(),
     insets = useSafeAreaInsets();
   const scale = Math.min(1.27, (width - 36) / W);
@@ -217,7 +217,7 @@ export function TowerStack({ s, save, endRest }: Props) {
             {sky.name.toUpperCase()} · {t.level}{" "}
             {t.level === 1 ? "PLATE" : "PLATES"}
           </Tag>
-          <T z={26}>Tower Stack</T>
+          <T z={26}>{game}</T>
         </View>
         <B title="End rest" on={endRest} />
       </Row>

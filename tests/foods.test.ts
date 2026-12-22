@@ -19,6 +19,7 @@ test("Foods identify the item, measure, source and calories", () => {
   assert.ok(new Set(fastFood.map((f) => f.source)).size >= 5);
   const foods = [...everyday, ...fastFood];
   assert.equal(new Set(foods.map((f) => f.name)).size, foods.length);
+  assert.equal(new Set(foods.map((f) => f.art)).size, foods.length);
   for (const f of foods) {
     assert.ok(f.source && f.name && f.art);
     assert.ok(Number.isInteger(f.kcal) && f.kcal > 0 && f.kcal < 10000);

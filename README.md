@@ -56,7 +56,7 @@ Each question appears once per deck, including ones you miss. The current card, 
 
 ## Guess the Calories
 
-Choose **Mixed**, **Fast food** or **Everyday** during a rest. Read the amount under the food, type a calorie estimate or tap the 50-calorie controls, then check it for up to 100 points. An exact match earns 100. The score drops with the percentage error. The [portion references](docs/references.md#guess-the-calories) and all 120 questions are bundled for offline play.
+Choose **Mixed**, **Fast food** or **Everyday** during a rest. Each food has its own generated image. Use the serving size printed below it for your estimate. Enter calories or tap the 50-calorie controls, then check your answer. An exact match earns 100 points. The score drops with the percentage error. The [portion references](docs/references.md#guess-the-calories), images and all 120 questions are bundled for offline play.
 
 The three modes share one 120-food cycle. Switching to a different food counts the previous one as seen, even if you skipped the guess. When you finish a category, a checkmark appears on its tab and the game continues with the other category. The menu reshuffles after all 120 foods. Your place is saved on the same browser or app installation across workouts, even if you use **Reset score**.
 
@@ -74,13 +74,13 @@ Pick **Repdoku** during rest. Place one kettlebell in each row, column and color
 
 Solve a board for 10 points per kettlebell. Repdoku has 1,000 distinct puzzles from 5×5 to 10×10. The first board teaches the rules, then short runs of puzzles progress from smaller to larger boards. Each puzzle appears once per shuffle. **Shuffle all puzzles** starts a new order after the last one and keeps your score and level. The current board, marks, undo history, hints and remaining puzzles stay on this browser or app installation between workouts. Run `npm run test:repdoku` against the running web app to check touch and mouse controls, saved progress and the five-second countdown.
 
-## Tower Stack
+## Plate Stack
 
-During rest, tap **Tower Stack**. Tap anywhere on the board when the moving weight plate lines up with the stack. The gym changes light every eight plates. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and keeps the full plate. Every third consecutive perfect drop earns five points and restores some lost width and depth.
+During rest, tap **Plate Stack**. Tap anywhere on the board when the moving weight plate lines up with the stack. The gym changes light every eight plates. The approach alternates between two diagonals. Each landing earns one point and trims the overhang. A perfect drop earns two points and keeps the full plate. Every third consecutive perfect drop earns five points and restores some lost width and depth.
 
 Plate labels follow the remaining area, from 45 lb at full size down to 2.5 lb on the smallest plates. Restoring width and depth can bring the weight back up. Mini Golf uses the same scale for its plate bumpers.
 
-A miss ends the run. **Play again** starts a new tower and keeps your high score. Pause, restart or switch games without changing your rest deadline. Run `npm run test:stack` against the web app to check touch timing, scoring, transitions and expiry.
+A miss ends the run. **Play again** starts a new stack and keeps your high score. Pause, restart or switch games without changing your rest deadline. Run `npm run test:stack` against the web app to check touch timing, scoring, transitions and expiry.
 
 ## Local development
 

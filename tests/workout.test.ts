@@ -127,7 +127,7 @@ test("mid-shot checkpoint persists across switching, expiry and reload", () => {
   putt(b, -95, -30);
   roll(b, 0.25);
   assert.ok(moving(b));
-  launch(s, s.rest!, "Tower Stack");
+  launch(s, s.rest!, "Plate Stack");
   reconcile(s, 180000);
   const copy = JSON.parse(JSON.stringify(s));
   extend(copy, copy.rest.id, 181000);
@@ -136,6 +136,28 @@ test("mid-shot checkpoint persists across switching, expiry and reload", () => {
   roll(restored, 0.02);
   assert.notEqual(restored.x, b.x);
   assert.equal(restored.strokes, 1);
+});
+
+test("Plate Stack keeps a saved tower, best score and game preferences", () => {
+  const old = JSON.parse(JSON.stringify(fixture()));
+  const play = createPlay();
+  play.stack.level = 9;
+  old.games["Tower Stack"] = play;
+  old.best["Tower Stack"] = 38;
+  old.settings.favorites = ["Mini Golf", "Tower Stack"];
+  old.settings.auto = old.last = old.rest.game = "Tower Stack";
+  old.rest.mode = "game";
+  restoreGames(old);
+  assert.deepEqual(old.games, { "Plate Stack": play });
+  assert.deepEqual(old.best, { "Plate Stack": 38 });
+  assert.deepEqual(old.settings.favorites, ["Mini Golf", "Plate Stack"]);
+  assert.equal(old.settings.auto, "Plate Stack");
+  assert.equal(old.last, "Plate Stack");
+  assert.equal(old.rest.game, "Plate Stack");
+  assert.equal(old.rest.mode, "game");
+  const reloaded = JSON.parse(JSON.stringify(old));
+  restoreGames(reloaded);
+  assert.deepEqual(reloaded, old);
 });
 
 test("the active tournament shot, scorecard and preferences merge into Mini Golf", () => {
@@ -155,7 +177,7 @@ test("the active tournament shot, scorecard and preferences merge into Mini Golf
   assert.equal(old.last, "Mini Golf");
   assert.equal(old.settings.auto, "Mini Golf");
   assert.equal(old.rest.game, "Mini Golf");
-  assert.deepEqual(old.settings.favorites, ["Mini Golf", "Tower Stack"]);
+  assert.deepEqual(old.settings.favorites, ["Mini Golf", "Plate Stack"]);
   assert.deepEqual(old.games["Mini Golf"].golf, round.golf);
   assert.deepEqual(old.games["Mini Golf"].golfBests, [1, 3]);
   assert.equal(old.active.course, undefined);

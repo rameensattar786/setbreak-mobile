@@ -149,7 +149,7 @@ export function fresh(): State {
       duration: 150,
       games: true,
       auto: "picker",
-      favorites: ["Mini Golf", "Tower Stack"],
+      favorites: ["Mini Golf", "Plate Stack"],
       haptics: true,
       alerts: false,
       solid: false,

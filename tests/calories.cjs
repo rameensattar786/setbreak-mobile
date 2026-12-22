@@ -71,6 +71,14 @@ const assert = require("node:assert/strict");
     });
     await p.reload({ waitUntil: "networkidle" });
     const expectText = (t) => p.getByText(t, { exact: true }).first().waitFor();
+    const photo = async () => {
+      const img = p.getByTestId("food-image").locator("img");
+      await img.waitFor({ state: "attached" });
+      return img.evaluate(async (node) => {
+        await node.decode();
+        return node.currentSrc;
+      });
+    };
     const field = p.getByLabel("Calorie estimate");
     const fits = async (height) => {
       const log = await p
@@ -81,6 +89,7 @@ const assert = require("node:assert/strict");
         "Workout log ends at " + (log.y + log.height) + " in " + height,
       );
     };
+    const peanutButter = await photo();
     await snap("start");
     await expectText("2 tablespoons · 33 g");
     assert.equal(await p.getByText("190 kcal").count(), 0);
@@ -94,10 +103,12 @@ const assert = require("node:assert/strict");
     assert.equal(await field.inputValue(), "190");
     await tap("Check estimate");
     await snap("exact");
+    assert.equal(await photo(), peanutButter);
     await expectText("190 kcal");
     assert.equal((await demo()).score, 100);
     await tap("Next round");
     await expectText("Double-Double");
+    assert.notEqual(await photo(), peanutButter);
     await snap("burger");
     await fits(852);
     await tap("Fast food");
