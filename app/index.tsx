@@ -27,6 +27,8 @@ import {
   Layers,
   Grid2X2,
   Brain,
+  UtensilsCrossed,
+  createLucideIcon,
   ArrowUp,
   ArrowDown,
   Trash2,
@@ -94,6 +96,38 @@ import { totalQuestions } from "../src/trivia";
 import { upgradeTower } from "../src/tower";
 import { upgradeCourt } from "../src/arcade";
 const tabs = ["Today", "Split", "Progress"] as const;
+
+const gameIcons = {
+  "Mini Golf": Flag,
+  "Basketball Flick": createLucideIcon("Basketball", [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "ball" }],
+    [
+      "path",
+      {
+        d: "M2 12h20 M12 2v20 M5 5q7 7 0 14 M19 5q-7 7 0 14",
+        transform: "rotate(-30 12 12)",
+        key: "seams",
+      },
+    ],
+  ]),
+  "Tower Stack": Layers,
+  Repdoku: Grid2X2,
+  "Fitness Trivia": Brain,
+  "Guess the Calories": UtensilsCrossed,
+  "Letter Lift": createLucideIcon("LetterTile", [
+    [
+      "rect",
+      { x: "2", y: "2", width: "20", height: "20", rx: "4", key: "tile" },
+    ],
+    ["path", { d: "M7.5 17 12 7l4.5 10M9 14h6", key: "letter" }],
+  ]),
+} satisfies Record<Game, typeof Flag>;
+
+function GameIcon({ game }: { game: Game }) {
+  const Icon = gameIcons[game];
+  return <Icon size={18} color={c.lime} />;
+}
+
 type Page =
   | (typeof tabs)[number]
   | "Settings"
@@ -690,7 +724,7 @@ function Dashboard({ restart }: { restart: () => void }) {
                 on={() => play(s.last!)}
               />
             )}
-            {games.map((x, i) => (
+            {games.map((x) => (
               <Row
                 key={x}
                 style={{
@@ -704,17 +738,7 @@ function Dashboard({ restart }: { restart: () => void }) {
                   onPress={() => play(x)}
                   style={[st.row, st.flex, { minHeight: 50, paddingLeft: 10 }]}
                 >
-                  {x === "Mini Golf" ? (
-                    <Flag size={18} color={c.lime} />
-                  ) : x === "Tower Stack" ? (
-                    <Layers size={18} color={c.lime} />
-                  ) : x === "Repdoku" ? (
-                    <Grid2X2 size={18} color={c.lime} />
-                  ) : x === "Fitness Trivia" ? (
-                    <Brain size={18} color={c.lime} />
-                  ) : (
-                    <Tag>{String(i + 1).padStart(2, "0")}</Tag>
-                  )}
+                  <GameIcon game={x} />
                   <View style={st.flex}>
                     <T z={17}>{x}</T>
                     {x === "Mini Golf" ? (

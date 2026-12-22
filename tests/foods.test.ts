@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlay } from "../src/games";
+import { createPlay, restoreGames, launch } from "../src/games";
+import { fresh, start, complete, finish } from "../src/workout";
 import {
   checkEstimate,
   currentFood,
   everyday,
   fastFood,
-  foodModes,
+  foodCount,
+  menuComplete,
   menuFor,
   nextFood,
   setEstimate,
@@ -16,10 +18,7 @@ test("Foods identify the item, measure, source and calories", () => {
   assert.ok(everyday.length >= 60 && fastFood.length >= 60);
   assert.ok(new Set(fastFood.map((f) => f.source)).size >= 5);
   const foods = [...everyday, ...fastFood];
-  assert.equal(
-    new Set(foods.map((f) => f.source + ":" + f.name)).size,
-    foods.length,
-  );
+  assert.equal(new Set(foods.map((f) => f.name)).size, foods.length);
   for (const f of foods) {
     assert.ok(f.source && f.name && f.art);
     assert.ok(Number.isInteger(f.kcal) && f.kcal > 0 && f.kcal < 10000);
@@ -33,66 +32,118 @@ test("Foods identify the item, measure, source and calories", () => {
   );
 });
 
-for (const mode of foodModes)
+for (const mode of ["Mixed", "Everyday", "Fast food"] as const)
   test(
-    mode + " gives the full menu before repeating, even after a reload",
+    mode +
+      " shares a complete no-repeat cycle across reloads and both categories",
     () => {
       let p = createPlay();
-      nextFood(p, mode);
-      const count =
-        mode === "Mixed"
-          ? everyday.length + fastFood.length
-          : mode === "Everyday"
-            ? everyday.length
-            : fastFood.length;
-      const seen = new Set<string>();
-      const first = currentFood(p);
-      for (let i = 0; i < count; i++) {
-        const { food, restaurant } = currentFood(p);
-        assert.equal(
-          restaurant,
-          mode === "Mixed" ? i % 2 === 1 : mode === "Fast food",
-        );
-        seen.add(food.source + food.name);
-        setEstimate(p, String(food.kcal));
-        p = JSON.parse(JSON.stringify(p));
-        checkEstimate(p);
-        checkEstimate(p);
-        setEstimate(p, "1");
-        assert.equal(p.q.input, String(food.kcal));
-        assert.equal(p.score, (i + 1) * 100);
-        nextFood(p);
-        assert.equal(p.q.round, i + 1);
-        assert.equal(p.q.input, "");
+      let last = "";
+      for (let pass = 0; pass < 2; pass++) {
+        const seen = new Set<string>();
+        for (let i = 0; i < foodCount; i++) {
+          const { food, restaurant } = currentFood(p);
+          if (mode === "Mixed") assert.equal(restaurant, i % 2 === 1);
+          assert.ok(!seen.has(food.name), food.name);
+          assert.notEqual(food.name, last);
+          seen.add(food.name);
+          last = food.name;
+          setEstimate(p, String(food.kcal));
+          p = JSON.parse(JSON.stringify(p));
+          checkEstimate(p);
+          checkEstimate(p);
+          setEstimate(p, "1");
+          assert.equal(p.q.input, String(food.kcal));
+          assert.equal(p.score, (pass * foodCount + i + 1) * 100);
+          nextFood(p, menuComplete(menuFor(p), mode) ? "Mixed" : mode);
+          assert.equal(p.q.input, "");
+          if (menuComplete(menuFor(p), mode)) {
+            const active = currentFood(p);
+            nextFood(p, mode);
+            assert.deepEqual(currentFood(p), active);
+            assert.equal(menuFor(p).mode, "Mixed");
+          }
+        }
+        assert.equal(seen.size, foodCount);
+        assert.equal(menuFor(p).homeLeft.length, everyday.length);
+        assert.equal(menuFor(p).fastLeft.length, fastFood.length);
       }
-      assert.equal(seen.size, count);
-      assert.deepEqual(currentFood(p), first);
     },
   );
 
-test("Switches preserve progress in both lists and cannot score a food twice", () => {
+test("Changing filters keeps a compatible draft and never brings back a skipped food", () => {
   const p = createPlay();
-  checkEstimate(p);
-  assert.equal(p.q.feedback, "");
+  const first = currentFood(p);
   setEstimate(p, "19x0");
   nextFood(p, "Everyday");
   assert.equal(p.q.input, "190");
-  checkEstimate(p);
+  assert.deepEqual(currentFood(p), first);
   nextFood(p, "Fast food");
-  assert.equal(currentFood(p).food.name, "Double-Double");
+  const fast = currentFood(p);
+  assert.ok(fast.restaurant);
+  assert.equal(p.q.input, "");
   setEstimate(p, "12345");
   assert.equal(p.q.input, "1234");
-  nextFood(p, "Everyday");
-  assert.equal(currentFood(p).food.name, "Hard-boiled eggs");
-  assert.equal(p.q.input, "");
-  assert.equal(p.score, 100);
-  assert.equal(p.q.round, 1);
-  nextFood(p, "Fast food");
-  setEstimate(p, "600");
-  checkEstimate(p);
-  assert.equal(p.score, 198);
   nextFood(p, "Mixed");
-  assert.equal(currentFood(p).food.name, "Hard-boiled eggs");
+  assert.deepEqual(currentFood(p), fast);
+  assert.equal(p.q.input, "1234");
+  nextFood(p, "Everyday");
+  assert.notEqual(currentFood(p).food, first.food);
+  nextFood(p, "Fast food");
+  assert.notEqual(currentFood(p).food, fast.food);
+  assert.equal(p.score, 0);
+});
+
+test("Older menus keep the active portion and stop a completed category from looping", () => {
+  const p = createPlay();
+  p.menu = { mode: "Mixed", everyday: 2, fast: 3, nextFast: true };
+  p.q.input = "300";
+  assert.equal(currentFood(p).food, fastFood[3]);
+  checkEstimate(p);
+  nextFood(p);
+  assert.equal(currentFood(p).food, everyday[2]);
+  assert.equal(menuFor(p).fastLeft.length, fastFood.length - 4);
+  const old = createPlay();
+  old.menu = { mode: "Everyday", everyday: everyday.length + 3, fast: 5 };
+  assert.equal(currentFood(old).food, fastFood[5]);
+  assert.equal(menuComplete(menuFor(old), "Everyday"), true);
+  const pending = createPlay();
+  pending.menu = { mode: "Fast food", everyday: 20, fast: fastFood.length + 4 };
+  pending.q.input = "150";
+  assert.equal(currentFood(pending).food, fastFood[4]);
+  checkEstimate(pending);
+  nextFood(pending);
+  assert.equal(currentFood(pending).food, everyday[20]);
+});
+
+test("A low score, a score reset and another workout all keep the same food history", () => {
+  let s = fresh();
+  const day = {
+    title: "Pull",
+    training: true,
+    lifts: [{ id: "row", name: "Row", target: "8", sets: 2 }],
+  };
+  let first = "";
+  for (let i = 0; i < 2; i++) {
+    const now = i * 400000;
+    start(s, day, now);
+    Object.assign(s.active!.moves[0].rows[0], { weight: "20", reps: "8" });
+    complete(s, 0, 0, now);
+    const p = launch(s, s.rest!, "Guess the Calories");
+    nextFood(p, "Everyday");
+    assert.equal(menuFor(p).homeLeft.length, everyday.length - i);
+    const food = currentFood(p).food;
+    assert.notEqual(food.name, first);
+    first = food.name;
+    setEstimate(p, "0");
+    checkEstimate(p);
+    nextFood(p);
+    p.score = p.q.round = 0;
+    finish(s, now + 200000);
+    s = JSON.parse(JSON.stringify(s));
+    restoreGames(s);
+  }
+  assert.equal(menuFor(createPlay()).homeLeft.length, everyday.length);
 });
 
 test("A guess far outside the serving scores zero without blocking the next round", () => {

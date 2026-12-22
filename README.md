@@ -54,7 +54,9 @@ Each question appears once per deck, including ones you miss. The current card, 
 
 ## Guess the Calories
 
-Choose **Mixed**, **Fast food** or **Everyday** during a rest. Read the amount under the food, type a calorie estimate or tap the 50-calorie controls, then check it for up to 100 points. An exact match earns 100. The score drops with the percentage error. The two menus track progress separately, so switching keeps your place. The [portion references](docs/references.md#guess-the-calories) and all 120 questions are bundled for offline play.
+Choose **Mixed**, **Fast food** or **Everyday** during a rest. Read the amount under the food, type a calorie estimate or tap the 50-calorie controls, then check it for up to 100 points. An exact match earns 100. The score drops with the percentage error. The [portion references](docs/references.md#guess-the-calories) and all 120 questions are bundled for offline play.
+
+The three modes share one 120-food cycle. Switching to a different food counts the previous one as seen, even if you skipped the guess. When you finish a category, a checkmark appears on its tab and the game continues with the other category. The menu reshuffles after all 120 foods. Your place is saved on the same browser or app installation across workouts, even if you use **Reset score**.
 
 Run `npm run test:calories` against the running web app to check the demo workout, scoring, resuming, phone layouts and timer expiry.
 

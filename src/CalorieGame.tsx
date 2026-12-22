@@ -1,12 +1,14 @@
 import React from "react";
 import { Keyboard, Pressable, View, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RotateCcw } from "lucide-react-native";
+import { Check, RotateCcw } from "lucide-react-native";
 import { B, T, Row, Tag, Field, c, styles, Rise } from "./ui";
 import { useViewport } from "./viewport";
 import { FoodScene } from "./FoodArt";
 import {
   foodModes,
+  foodCount,
+  menuComplete,
   currentFood,
   menuFor,
   setEstimate,
@@ -36,7 +38,8 @@ export function CalorieGame({
     Math.min(268, available - (tiny ? 485 : compact ? 498 : 565)),
   );
   const { q } = p,
-    { mode } = menuFor(p),
+    menu = menuFor(p),
+    { mode, homeLeft, fastLeft } = menu,
     { food, restaurant } = currentFood(p);
   const reveal = !!q.feedback,
     guess = Number(q.input),
@@ -61,7 +64,12 @@ export function CalorieGame({
       <Row style={styles.between}>
         <View style={styles.flex}>
           <Tag>
-            ROUND {q.round + 1} · {p.score} PTS
+            FOOD{" "}
+            {foodCount -
+              homeLeft.length -
+              fastLeft.length +
+              (menu.legacy ? 0 : 1)}
+            /{foodCount} · {p.score} PTS
           </Tag>
           <T
             z={width < 360 ? 18 : width < 390 ? 21 : 24}
@@ -74,29 +82,35 @@ export function CalorieGame({
         <B title="End rest" on={endRest} />
       </Row>
       <Row style={st.modes}>
-        {foodModes.map((m) => (
-          <Pressable
-            key={m}
-            accessibilityRole="button"
-            accessibilityState={{ selected: m === mode }}
-            onPress={() => {
-              if (m === mode) return;
-              Keyboard.dismiss();
-              act(() => nextFood(p, m));
-            }}
-            style={({ pressed }) => [
-              st.mode,
-              {
-                backgroundColor: m === mode ? c.tile : "transparent",
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
-          >
-            <T z={14} color={m === mode ? c.lime : c.muted}>
-              {m}
-            </T>
-          </Pressable>
-        ))}
+        {foodModes.map((m) => {
+          const done = menuComplete(menu, m);
+          return (
+            <Pressable
+              key={m}
+              accessibilityRole="button"
+              accessibilityLabel={done ? m + ", complete" : m}
+              accessibilityState={{ selected: m === mode, disabled: done }}
+              disabled={done}
+              onPress={() => {
+                if (m === mode) return;
+                Keyboard.dismiss();
+                act(() => nextFood(p, m));
+              }}
+              style={({ pressed }) => [
+                st.mode,
+                {
+                  backgroundColor: m === mode ? c.tile : "transparent",
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}
+            >
+              <T z={14} color={m === mode ? c.lime : c.muted}>
+                {m}
+              </T>
+              {done && <Check size={14} color={c.lime} strokeWidth={3} />}
+            </Pressable>
+          );
+        })}
       </Row>
       <Rise key={food.name + food.source} style={st.scene}>
         <FoodScene height={artHeight} kind={food.art} />
@@ -232,6 +246,8 @@ const st = StyleSheet.create({
   modes: { backgroundColor: c.card, padding: 3, borderRadius: 16, gap: 2 },
   mode: {
     flex: 1,
+    flexDirection: "row",
+    gap: 3,
     alignItems: "center",
     justifyContent: "center",
     minHeight: 44,

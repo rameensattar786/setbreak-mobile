@@ -1,5 +1,6 @@
 import type { Play } from "./games";
 import { questions } from "./questions";
+import { shuffle } from "./puzzles";
 
 const ids = Object.keys(questions);
 export const totalQuestions = ids.length;
@@ -24,20 +25,11 @@ const original = [
   "calf",
 ];
 
-function shuffle<T>(items: T[]) {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-  return items;
-}
-
 function deal(done: string[], last?: string): Trivia {
-  const fresh = shuffle(ids.filter((id) => !done.includes(id)));
-  if (last && fresh[0] === last) {
-    const i = 1 + Math.floor(Math.random() * (fresh.length - 1));
-    [fresh[0], fresh[i]] = [fresh[i], fresh[0]];
-  }
+  const fresh = shuffle(
+    ids.filter((id) => !done.includes(id)),
+    last,
+  );
   return {
     deck: [...done, ...fresh],
     at: done.length,

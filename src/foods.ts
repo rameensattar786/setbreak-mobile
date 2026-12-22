@@ -1,6 +1,6 @@
 import type { FoodArt } from "./FoodArt";
 import type { Play } from "./games";
-import { closeness, puzzle } from "./puzzles";
+import { closeness, puzzle, shuffle } from "./puzzles";
 
 // US reference servings. Numeric weights are grams. Source links and
 // conversions are in docs/references.md. Keep the order stable for saved games.
@@ -123,7 +123,7 @@ export const fastFood = [
     520,
     "sandwich",
   ),
-  mc("French fries", "1 small order, no dip", 230, "fries"),
+  mc("Small fries", "1 small order, no dip", 230, "fries"),
   panda("Kung pao chicken", "1 entrée, no sides", 190, 270, "chicken"),
   cfa("Cookies & cream shake", "1 whole milkshake", 409, 630, "shake"),
   chip("Black beans", "1 scoop (4 oz)", 113, 130, "beans"),
@@ -132,7 +132,7 @@ export const fastFood = [
   mc("Filet-O-Fish", "1 sandwich, no sides", 380, "sandwich"),
   cfa("Berry parfait", "1 cup with granola", 206, 270, "yogurt"),
   chip("Chicken", "1 scoop, grilled", 113, 180, "chicken"),
-  inn("French fries", "1 regular order", 125, 360, "fries"),
+  inn("Regular fries", "1 regular order", 125, 360, "fries"),
   panda("Honey walnut shrimp", "1 entrée, no sides", 125, 340, "shrimp"),
   cfa("Mac & cheese", "1 medium side", 227, 450, "mac"),
   mc("Quarter Pounder with Cheese", "1 burger, no sides", 520, "burger"),
@@ -175,13 +175,23 @@ export const fastFood = [
 
 export const foodModes = ["Mixed", "Fast food", "Everyday"] as const;
 export type FoodMode = (typeof foodModes)[number];
-export type Menu = {
+export const foodCount = everyday.length + fastFood.length;
+type FoodDeck = {
   mode: FoodMode;
-  everyday: number;
-  fast: number;
-  nextFast?: boolean;
+  restaurant: boolean;
+  homeLeft: number[];
+  fastLeft: number[];
   legacy?: boolean;
 };
+export type Menu =
+  | FoodDeck
+  | {
+      mode: FoodMode;
+      everyday: number;
+      fast: number;
+      nextFast?: boolean;
+      legacy?: boolean;
+    };
 
 // Keep an estimate already entered on an older, fruit-only round paired
 // with its original weight and calories. New rounds use household measures.
@@ -196,33 +206,84 @@ const previous = [
   fromFDA("Grapefruit"),
   fda("Honeydew melon", "Melon cubes, no rind", 134, 50, "melon"),
 ];
-export function menuFor(p: Play): Menu {
-  return (
-    p.menu ?? {
-      mode: "Mixed",
-      everyday: 0,
-      fast: 0,
-      legacy: !!(p.q.input || p.q.feedback),
+
+function freshMenu(last?: (typeof everyday)[number]): FoodDeck {
+  return {
+    mode: "Mixed",
+    restaurant: false,
+    homeLeft: shuffle([...everyday.keys()], last && everyday.indexOf(last)),
+    fastLeft: shuffle([...fastFood.keys()], last && fastFood.indexOf(last)),
+  };
+}
+
+export function menuFor(p: Play): FoodDeck {
+  const old = p.menu;
+  if (old && "homeLeft" in old) return old;
+  let deck: FoodDeck;
+  if (old) {
+    // The original menus advanced in list order and wrapped independently.
+    // Keep the current card and remove the completed prefix of each list.
+    const cycles = Math.min(
+      Math.floor(old.everyday / everyday.length),
+      Math.floor(old.fast / fastFood.length),
+    );
+    deck = {
+      mode: old.mode,
+      restaurant:
+        old.mode === "Fast food" || (old.mode === "Mixed" && !!old.nextFast),
+      homeLeft: [...everyday.keys()].slice(
+        old.everyday - cycles * everyday.length,
+      ),
+      fastLeft: [...fastFood.keys()].slice(old.fast - cycles * fastFood.length),
+    };
+    const active = deck.restaurant ? deck.fastLeft : deck.homeLeft;
+    if (!active.length) {
+      if (p.q.input || p.q.feedback)
+        active.push(
+          deck.restaurant
+            ? old.fast % fastFood.length
+            : old.everyday % everyday.length,
+        );
+      else {
+        deck.restaurant = !deck.restaurant;
+        deck.mode = "Mixed";
+      }
     }
+  } else {
+    deck = freshMenu();
+  }
+  if (!old || old.legacy) {
+    const pending = old?.legacy || !!(p.q.input || p.q.feedback);
+    if (pending) deck.legacy = true;
+    const seen = previous.slice(0, p.q.round + Number(pending));
+    if (seen.length)
+      deck.homeLeft = deck.homeLeft.filter(
+        (i) => !seen.some((f) => f.name === everyday[i].name),
+      );
+  }
+  return (p.menu = deck);
+}
+
+export function menuComplete(menu: FoodDeck, mode: FoodMode) {
+  return (
+    (mode === "Everyday" && !menu.homeLeft.length) ||
+    (mode === "Fast food" && !menu.fastLeft.length)
   );
 }
 
 export function currentFood(p: Play) {
-  const { mode, everyday: home, fast, legacy, nextFast } = menuFor(p);
-  const restaurant = mode === "Fast food" || (mode === "Mixed" && !!nextFast);
+  const { homeLeft, fastLeft, legacy, restaurant } = menuFor(p);
   if (legacy)
     return { food: previous[p.q.round % previous.length], restaurant: false };
   return {
-    food: restaurant
-      ? fastFood[fast % fastFood.length]
-      : everyday[home % everyday.length],
+    food: restaurant ? fastFood[fastLeft[0]] : everyday[homeLeft[0]],
     restaurant,
   };
 }
 
 export function setEstimate(p: Play, value: string) {
   if (p.q.feedback) return;
-  p.menu = menuFor(p);
+  menuFor(p);
   p.q.input = value.replace(/\D/g, "").slice(0, 4);
 }
 
@@ -235,18 +296,32 @@ export function checkEstimate(p: Play) {
   p.score += points;
 }
 
-export function nextFood(p: Play, mode = menuFor(p).mode) {
-  const menu = menuFor(p);
-  if (!p.q.feedback && mode === menu.mode) return;
+export function nextFood(p: Play, filter?: FoodMode) {
+  let menu = menuFor(p);
+  const mode = filter ?? menu.mode;
+  if (menuComplete(menu, mode)) return;
   const { food, restaurant } = currentFood(p);
-  p.menu = { ...menu, mode, legacy: undefined };
-  if (p.q.feedback) {
-    // Only completed questions consume a place in their respective menu.
-    p.menu.nextFast = !restaurant;
-    if (!menu.legacy) {
-      if (restaurant) p.menu.fast++;
-      else p.menu.everyday++;
-    }
-    p.q = { ...puzzle(), round: p.q.round + 1 };
-  } else if (currentFood(p).food !== food) p.q.input = "";
+  const answered = !!p.q.feedback;
+  // Keep a pending guess when the chosen filter still includes this card.
+  if (
+    !answered &&
+    (mode === "Mixed" || restaurant === (mode === "Fast food"))
+  ) {
+    menu.mode = mode;
+    return;
+  }
+
+  // A different card consumes this one even if the player switched modes
+  // before submitting. Only refill once both halves of the menu are empty.
+  if (menu.legacy) delete menu.legacy;
+  else (restaurant ? menu.fastLeft : menu.homeLeft).shift();
+  if (!menu.fastLeft.length && !menu.homeLeft.length) {
+    menu = p.menu = freshMenu(food);
+  }
+  menu.mode = menuComplete(menu, mode) ? "Mixed" : mode;
+  menu.restaurant =
+    menu.mode === "Fast food" ||
+    (menu.mode === "Mixed" &&
+      (!menu.homeLeft.length || (!restaurant && !!menu.fastLeft.length)));
+  p.q = { ...puzzle(), round: p.q.round + Number(answered) };
 }

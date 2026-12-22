@@ -68,6 +68,14 @@ const assert = require("node:assert/strict");
     await tap("Complete set 1");
     await snap("picker");
     assert.equal(await p.getByText(/Tournament|Muscle Anatomy/).count(), 0);
+    for (const game of [
+      "Basketball Flick",
+      "Guess the Calories",
+      "Letter Lift",
+    ]) {
+      const entry = p.getByRole("button", { name: new RegExp("^" + game) });
+      assert.equal(await entry.locator("svg").count(), 1, game);
+    }
     await tap("Mini Golf");
     await snap("golf");
     await p.mouse.move(155, 450);

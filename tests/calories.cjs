@@ -1,7 +1,13 @@
-const { chromium } = require("playwright-core");
+const { chromium, webkit } = require("playwright-core");
 const assert = require("node:assert/strict");
 (async () => {
-  const b = await chromium.launch({ channel: "chrome", headless: true });
+  const wk = process.env.TEST_BROWSER === "webkit";
+  const b = wk
+    ? await webkit.launch({
+        executablePath: process.env.WEBKIT_BIN,
+        headless: true,
+      })
+    : await chromium.launch({ channel: "chrome", headless: true });
   try {
     const p = await b.newPage({
       viewport: { width: 393, height: 852 },
@@ -22,7 +28,9 @@ const assert = require("node:assert/strict");
       );
     const snap = async (name) => {
       await p.waitForTimeout(340);
-      await p.screenshot({ path: ".tmp/food-" + name + ".png" });
+      await p.screenshot({
+        path: ".tmp/food-" + name + (wk ? "-wk" : "") + ".png",
+      });
     };
     await p.addInitScript(() => {
       const now = Date.now;
@@ -30,7 +38,11 @@ const assert = require("node:assert/strict");
       Date.now = () => now() + window.off;
     });
     p.on("console", (e) => {
-      if (e.type() === "error") errors.push(e.text().slice(0, 180));
+      if (
+        e.type() === "error" &&
+        !(wk && e.text().includes("interactive-widget"))
+      )
+        errors.push(e.text().slice(0, 180));
     });
     await p.goto(
       new URL("/?session=demo", process.env.TEST_URL || "http://localhost:8081")
@@ -39,6 +51,25 @@ const assert = require("node:assert/strict");
     );
     await tap("Complete set 1");
     await tap("Guess the Calories");
+    const first = (await demo()).menu;
+    assert.equal(new Set(first.homeLeft).size, 60);
+    assert.equal(new Set(first.fastLeft).size, 60);
+    await p.reload({ waitUntil: "networkidle" });
+    assert.deepEqual((await demo()).menu, first);
+    // Load the old sequential menu once to check the upgrade and known portions.
+    await p.addInitScript(() => {
+      if (sessionStorage.getItem("upgraded")) return;
+      const key = "setbreak.demo.v1";
+      const s = JSON.parse(sessionStorage.getItem(key));
+      s.games["Guess the Calories"].menu = {
+        mode: "Mixed",
+        everyday: 0,
+        fast: 0,
+      };
+      sessionStorage.setItem(key, JSON.stringify(s));
+      sessionStorage.setItem("upgraded", "yes");
+    });
+    await p.reload({ waitUntil: "networkidle" });
     const expectText = (t) => p.getByText(t, { exact: true }).first().waitFor();
     const field = p.getByLabel("Calorie estimate");
     const fits = async (height) => {
@@ -105,6 +136,9 @@ const assert = require("node:assert/strict");
     await tap("Reset score");
     assert.equal((await demo()).score, 0);
     await expectText("Long-grain white rice");
+    await expectText("FOOD 7/120 · 0 PTS");
+    assert.equal((await demo()).menu.fastLeft.length, 58);
+    assert.equal((await demo()).menu.homeLeft.length, 56);
     await p.evaluate(() => (window.off = 151000));
     await expectText("Ready for set 2");
     assert.deepEqual(errors, []);

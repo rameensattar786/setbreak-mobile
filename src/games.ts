@@ -1,4 +1,4 @@
-import type { Menu } from "./foods";
+import { menuFor, type Menu } from "./foods";
 import { migrateCourse, tee, type Golf } from "./golf";
 import { basket } from "./arcade";
 import { tower } from "./tower";
@@ -48,6 +48,8 @@ export function restoreGames(s: State) {
   restoreGolf(s);
   const trivia = s.games["Fitness Trivia"];
   if (trivia) startTrivia(trivia);
+  const calories = s.games["Guess the Calories"];
+  if (calories) menuFor(calories);
   const { settings, rest } = s;
   const available = (name: string) => games.some((game) => game === name);
   settings.favorites = settings.favorites.filter(available);
@@ -92,6 +94,7 @@ export function launch(s: State, r: Rest, g: Game) {
   r.mode = "game";
   const p = (s.games[g] ??= createPlay());
   if (g === "Fitness Trivia") startTrivia(p);
+  if (g === "Guess the Calories") menuFor(p);
   if (g === "Repdoku") p.rep ??= repRound();
   return p;
 }
