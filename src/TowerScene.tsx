@@ -4,12 +4,13 @@ import Svg, {
   G,
   Path,
   Circle,
+  Text,
   Ellipse,
   LinearGradient,
   Stop,
   type EllipseProps,
 } from "react-native-svg";
-import { plates, WeightPlate } from "./WeightPlate";
+import { rubber, weights, PlateFinish, WeightPlate } from "./WeightPlate";
 import {
   aligned,
   base,
@@ -50,9 +51,6 @@ function disc(p: Slab) {
 function Rim({ slab, ...props }: { slab: Slab } & EllipseProps) {
   return <Ellipse {...disc(slab)} {...props} />;
 }
-function rubber(level: number) {
-  return plates[((level % plates.length) + plates.length) % plates.length];
-}
 const Plate = memo(function Plate({
   slab,
   level,
@@ -66,60 +64,90 @@ const Plate = memo(function Plate({
   active?: boolean;
   target?: boolean;
 }) {
-  const p = rubber(level);
+  const lb =
+    weights[((level % weights.length) + weights.length) % weights.length];
   const { rx, ry, transform } = disc(slab);
+  // Set each stamp on the tangent of its rim so it follows the curved side.
+  const angle = Math.sin(level * 2.37) * 0.39;
+  const stampX = rx * Math.sin(angle),
+    stampY = ry * Math.cos(angle);
+  const tilt =
+    (-Math.atan2(ry * Math.sin(angle), rx * Math.cos(angle)) * 180) / Math.PI;
   const front = "M" + -rx + " 0a" + rx + " " + ry + " 0 0 0 " + 2 * rx + " 0";
   const wall =
     front + "v" + thickness + "a" + rx + " " + ry + " 0 0 1 " + -2 * rx + " 0Z";
   return (
     <G transform={transform}>
-      <Path d={wall} fill={p.edge} />
       <Path d={wall} fill="url(#rubberGloss)" />
       <Path
         d={front}
         transform={"translate(0 " + (thickness - 1) + ")"}
-        stroke={p.deep}
+        stroke={rubber.deep}
         strokeWidth={2.5}
         fill="none"
       />
       <Path
         d={front}
         transform={"translate(0 " + (thickness - 3.3) + ")"}
-        stroke={p.light}
-        strokeOpacity={0.5}
+        stroke={rubber.light}
+        strokeOpacity={0.35}
         strokeWidth={0.9}
         fill="none"
       />
       <Path
         d={front}
         transform="translate(0 3.5)"
-        stroke={p.deep}
+        stroke={rubber.deep}
         strokeOpacity={0.4}
-        strokeWidth={1.5}
+        strokeWidth={1}
         fill="none"
       />
       <Ellipse
         rx={rx}
         ry={ry}
-        fill={p.face}
-        stroke={p.deep}
+        fill={rubber.face}
+        stroke={rubber.deep}
         strokeWidth={1.5}
       />
+      {rx > 35 && (
+        <G
+          transform={
+            "translate(" +
+            stampX +
+            " " +
+            (stampY + 7.7) +
+            ") rotate(" +
+            tilt +
+            ")"
+          }
+        >
+          <Text
+            y={2.8}
+            fill="white"
+            fillOpacity={active ? 1 : 0.79}
+            fontSize={8}
+            fontWeight="900"
+            textAnchor="middle"
+          >
+            {lb + " LB"}
+          </Text>
+        </G>
+      )}
       {exposed && (
         <G
           testID={active ? "moving-plate" : target ? "target-plate" : undefined}
           transform={"scale(" + rx / 50 + " " + ry / 50 + ")"}
         >
-          <WeightPlate rubber={p} />
+          <WeightPlate lb={lb} />
         </G>
       )}
       <Ellipse
         rx={rx}
         ry={ry}
         fill="none"
-        stroke={active ? "white" : p.light}
-        strokeOpacity={active ? 0.95 : 0.7}
-        strokeWidth={active ? 1.4 : 0.85}
+        stroke={active ? "#f6f8ff" : rubber.light}
+        strokeOpacity={active ? 0.78 : 0.5}
+        strokeWidth={active ? 1.1 : 0.65}
       />
     </G>
   );
@@ -148,7 +176,6 @@ function Offcut({
     cos = Math.cos(turn),
     sin = Math.sin(turn);
   const [cx, cy] = center(cut);
-  const p = rubber(landing.level);
   const ring = (h: number) =>
     Array.from({ length: 25 }, (_, i) => {
       const angle = (i / 12 - 1) * sweep;
@@ -175,30 +202,33 @@ function Offcut({
     <G x={cx} y={cy}>
       <Path
         d={"M" + (up ? top : bottom).join("L") + "Z"}
-        fill={up ? p.face : p.deep}
-        stroke={p.light}
+        fill={up ? rubber.face : rubber.deep}
+        stroke={rubber.light}
         strokeWidth={0.8}
       />
       <Path
         d={sides.slice(0, -1).join("")}
-        fill={p.edge}
-        stroke={p.edge}
+        fill={rubber.edge}
+        stroke={rubber.edge}
         strokeWidth={0.75}
       />
-      {!!sides.at(-1) && <Path d={sides.at(-1)} fill={p.deep} />}
+      {!!sides.at(-1) && <Path d={sides.at(-1)} fill={rubber.deep} />}
     </G>
   );
 }
 const Brushes = memo(function Brushes() {
   return (
     <Defs>
+      <PlateFinish />
       <LinearGradient id="rubberGloss" x1="0%" y1="0%" x2="100%" y2="0%">
-        <Stop offset="0%" stopColor="#080e36" stopOpacity={0.45} />
-        <Stop offset="12%" stopColor="#ffffff" stopOpacity={0.22} />
-        <Stop offset="35%" stopColor="#ffffff" stopOpacity={0.04} />
-        <Stop offset="72%" stopColor="#0c1236" stopOpacity={0.16} />
-        <Stop offset="91%" stopColor="#0c1236" stopOpacity={0.4} />
-        <Stop offset="100%" stopColor="#fff" stopOpacity={0.12} />
+        <Stop offset="0%" stopColor="#14151a" />
+        <Stop offset="6%" stopColor="#3b3d42" />
+        <Stop offset="16%" stopColor="#282a30" />
+        <Stop offset="36%" stopColor="#17181c" />
+        <Stop offset="69%" stopColor="#111216" />
+        <Stop offset="89%" stopColor="#07070a" />
+        <Stop offset="98%" stopColor="#28292f" />
+        <Stop offset="100%" stopColor="#0b0b0e" />
       </LinearGradient>
     </Defs>
   );

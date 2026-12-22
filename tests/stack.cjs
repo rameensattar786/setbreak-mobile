@@ -53,13 +53,18 @@ const assert = require("node:assert/strict");
     await p.clock.runFor(540);
     await snap("sunset");
     await p.getByTestId("stack-gym").waitFor();
-    await p.getByTestId("moving-plate").waitFor();
-    await p.getByTestId("target-plate").waitFor();
+    const plate = p.getByTestId("moving-plate");
+    const target = p.getByTestId("target-plate");
+    await plate.waitFor();
+    await target.waitFor();
+    assert.equal(await plate.textContent(), "35LB");
+    assert.equal(await target.textContent(), "45LB");
     const initial = await shift();
     assert.ok(initial < 0);
     await drop();
     const first = await stack();
     assert.equal(first.level, 1);
+    assert.equal(await target.textContent(), "35LB");
     assert.ok(
       Math.abs(first.blocks[1].w - (100 - Math.abs(initial) / 0.92)) < 0.01,
     );

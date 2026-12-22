@@ -79,6 +79,7 @@ const assert = require("node:assert/strict");
     await tap("Mini Golf");
     await snap("golf");
     assert.equal(await p.getByTestId("plate-bumper").count(), 1);
+    assert.equal(await p.getByTestId("plate-bumper").textContent(), "45LB");
     await p.mouse.move(155, 450);
     await p.mouse.down();
     await p.mouse.move(155, 540, { steps: 10 });

@@ -13,7 +13,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { W, H, headReach, holes, type Bar } from "./courses";
-import { plates, WeightPlate } from "./WeightPlate";
+import { rubber, PlateFinish, WeightPlate } from "./WeightPlate";
 import { radius } from "./golf";
 
 const palettes = [
@@ -151,9 +151,9 @@ function OutdoorGym() {
       <Path d="M-25 -23H25" stroke="#ebfaff" strokeWidth={2} />
       {[-1, 1].map((d) => (
         <G key={d} transform={"scale(" + d + " 1)"}>
-          <Rect x={15} y={-30} rx={2} width={6} height={16} fill="#971c39" />
-          <Rect x={15} y={-30} rx={2} width={5} height={12} fill="#ff534c" />
-          <Path d="M16 -28H19" stroke="#ffe190" strokeWidth={2} />
+          <Rect x={15} y={-30} rx={2} width={6} height={16} fill="#06080c" />
+          <Rect x={15} y={-30} rx={2} width={5} height={12} fill="#343741" />
+          <Path d="M16 -28H19" stroke="#edf5ff" strokeWidth={2} />
         </G>
       ))}
       <Path d="M0 -10V-5M7 -6V2M3 3H12" stroke="#1e3046" strokeWidth={3} />
@@ -428,19 +428,19 @@ function Bumper({
   x,
   y,
   r,
-  color,
+  lb,
 }: {
   x: number;
   y: number;
   r: number;
-  color: number;
+  lb: number;
 }) {
   return (
     <G transform={"translate(" + x + " " + y + ")"}>
       <Ellipse cx={2} cy={4} rx={r + 1} ry={r} fill="#073740" opacity={0.38} />
-      <Circle cy={2} r={r} fill={plates[color].deep} />
+      <Circle cy={2} r={r} fill={rubber.deep} />
       <G transform={"scale(" + r / 50 + ")"} testID="plate-bumper">
-        <WeightPlate rubber={plates[color]} />
+        <WeightPlate lb={lb} />
       </G>
     </G>
   );
@@ -462,6 +462,7 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
       pointerEvents="none"
     >
       <Defs>
+        <PlateFinish />
         <LinearGradient id="sea" x1="0%" x2="100%" y1="0%" y2="100%">
           <Stop offset="0%" stopColor={p.sea} />
           <Stop offset="100%" stopColor={p.deep} />
@@ -689,7 +690,7 @@ export const Landscape = memo(function Landscape({ level }: { level: number }) {
         <Barbell key={i} parts={parts} id={"rail-" + i} />
       ))}
       {hole.posts.map((o, i) => (
-        <Bumper key={i} {...o} color={[1, 0, 3][i % 3]} />
+        <Bumper key={i} {...o} lb={[45, 35, 25, 10][i % 4]} />
       ))}
       <Circle cx={sx} cy={sy} r={17} fill="#104e46" opacity={0.2} />
       <Circle
